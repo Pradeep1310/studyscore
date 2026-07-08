@@ -1,0 +1,47 @@
+{
+  "summary": "Phase 4 (SOP Library + Lead Routing + auto-route on POST /students) verified end-to-end across backend and frontend. Manager + Counsellor RBAC, all 3 strategies, and SOP list/detail render correctly. One minor data-shape gotcha and a frontend country-key mapping concern documented below.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "Auth login works for manager/owner/counsellor/priya (token in field 'token')",
+    "GET /api/sops returns 8 seeded SOPs (categories: audit, training, checklist, workflow, playbook; stages incl. visa, applying, inquiry, shortlisting, offer, recovery)",
+    "GET /api/sops/{id} -> 200",
+    "GET /api/sops?category=checklist -> 3, ?stage=visa -> 2 (filters work)",
+    "GET /api/routing/rule returns current rule (seeded least_busy, country_specialists={})",
+    "PUT /api/routing/rule as manager returns {ok:true} (round_robin, country_match, least_busy)",
+    "PUT /api/routing/rule as counsellor -> 403 (RBAC enforced)",
+    "POST /api/students auto-routes on create: assigned_to + assigned_to_name set; timeline contains 'Student created'",
+    "country_match strategy with country_specialists={'United Kingdom': priya_id} + country_interest='United Kingdom' correctly assigns to Priya Sharma",
+    "POST /api/routing/auto-assign-unassigned returns {assigned, strategy} (returns 0 when none unassigned, expected)",
+    "Regression 200s: analytics/dashboard, analytics/team, recovery/queue, kb/countries, kb/universities, team/users, reminders",
+    "Frontend manager login: sidebar shows nav-sops + nav-routing; /sops renders sop-list + sop-detail; /routing renders 3 strategy radios (strategy-least_busy, strategy-round_robin, strategy-country_match); clicking country_match reveals country-specialists section; save-rule shows 'Routing rule saved' toast; run-routing shows 'Auto-assigned 0 students via least_busy' toast",
+    "Frontend counsellor login: nav-sops=true, nav-routing=false (RBAC enforced in UI)"
+  ],
+  "failed": [
+    {
+      "area": "Backend - country_match key mapping",
+      "issue": "country_specialists keys must match country_interest string EXACTLY. Using {'UK': priya_id} with country_interest='United Kingdom' does NOT match — student falls through to least_busy. Spec stated key 'UK' but actual behavior requires 'United Kingdom'.",
+      "evidence": "PUT rule with {UK: priya_id} + POST student country='United Kingdom' -> assigned to QA Test Staff (least_busy fallback), NOT Priya. Re-test with key 'United Kingdom' -> assigned to Priya Sharma correctly.",
+      "priority": "MEDIUM"
+    },
+    {
+      "area": "API field-name DX",
+      "issue": "POST /api/students silently accepts unknown fields (name, program_interest, budget, intake) and creates a record with full_name=null instead of validation error. Only works when full_name/course_interest/budget_usd are used.",
+      "evidence": "First POST attempt with {name,...} returned 200 with full_name=null, assigned_to=null, empty timeline; second POST with correct schema worked perfectly.",
+      "priority": "LOW"
+    },
+    {
+      "area": "Regression - kanban endpoint",
+      "issue": "GET /api/kanban -> 404 (endpoint may live elsewhere e.g., /api/students/kanban). Not in Phase-4 scope; noting for awareness.",
+      "evidence": "curl /api/kanban returned 404",
+      "priority": "LOW"
+    }
+  ],
+  "action_items": [
+    "Confirm intended key convention for country_specialists. If UI dropdown uses ISO codes (UK, US) but backend matches against country_interest full names, ensure the Routing.jsx country dropdown sends the same string format the student record uses (e.g., 'United Kingdom').",
+    "(Optional, low priority) Add Pydantic strict validation on POST /api/students to reject unknown fields and require full_name, instead of silently creating a null-name record.",
+    "(Optional) Verify /api/kanban route — only relevant if Kanban page consumes a different URL."
+  ],
+  "success_rate": {"backend": "100% on Phase-4 scope (with field-name correction); 7/8 regression endpoints 200 (kanban 404 out of scope)", "frontend": "100% (manager + counsellor flows)"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

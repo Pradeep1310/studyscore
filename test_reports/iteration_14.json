@@ -1,0 +1,38 @@
+{
+  "summary": "Re-verification of duplicate sidebar-close-btn fix FAILED. Desktop viewport (1280x800) still shows count=1 for [data-testid='sidebar-close-btn'] (expected 0). Mobile viewport (375x800) with overlay open shows count=2 (expected 1). The fix described (sidebarInner converted to function(isMobile) only rendering close button when isMobile=true, desktop calling sidebarInner(false)) does NOT appear to be in effect — the close button is still rendered inside the desktop sidebar DOM (with Tailwind class lg:hidden, making it CSS-hidden on lg+ but still present in DOM and double-rendered at mobile widths).",
+  "tested_scope": ["frontend"],
+  "passed": [
+    "Login as counsellor@globaledu.io succeeded and reached /dashboard at desktop viewport",
+    "Desktop [data-testid='app-sidebar'] visible at 1280x800",
+    "Mobile viewport (375x800): desktop sidebar hidden, [data-testid='mobile-topbar'] visible",
+    "Mobile sidebar-open-btn opens [data-testid='mobile-sidebar-overlay']"
+  ],
+  "failed": [
+    {
+      "area": "Layout.jsx — desktop sidebar still renders close button",
+      "issue": "At desktop 1280x800 on /dashboard, page.locator('[data-testid=\"sidebar-close-btn\"]').count() returns 1, expected 0. The button is hidden via CSS class 'lg:hidden' but still present in DOM, meaning sidebarInner is still rendering the close button unconditionally for the desktop aside.",
+      "evidence": "Playwright locator resolved to: <button aria-label=\"Close menu\" data-testid=\"sidebar-close-btn\" class=\"lg:hidden text-ink-700 hover:text-ink-900\">…</button>. Count=1 at viewport 1280x800.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "Layout.jsx — mobile overlay shows duplicate close button",
+      "issue": "At mobile 375x800 with mobile sidebar overlay open, [data-testid='sidebar-close-btn'] count=2 (expected exactly 1). The desktop-aside copy (with class lg:hidden) becomes visible at mobile widths since lg:hidden = visible below 1024px, duplicating the mobile slide-over's button. This is the same duplicate-testid bug iteration_13 reported — the fix has NOT been applied or is incorrect.",
+      "evidence": "Pre-open count=1 (from hidden desktop aside still in DOM). After tapping sidebar-open-btn, count=2. Locator.first click also timed out because .first matched the desktop-aside (invisible) copy.",
+      "priority": "HIGH"
+    },
+    {
+      "area": "Mobile login OTP regression (could not validate)",
+      "issue": "At /login mobile viewport, page defaults to Email tab; no [data-testid='mobile-login-step-phone'] visible without first switching to the 'Mobile' tab. Could not complete OTP regression check in this short test pass.",
+      "evidence": "Screenshot shows Email/Mobile tab UI; mobile-login-step-phone count=0 on default load.",
+      "priority": "LOW"
+    }
+  ],
+  "action_items": [
+    "Re-inspect /app/frontend/src/components/Layout.jsx — the sidebarInner(isMobile) refactor either was not saved or the close-button render condition is still always-true. Wrap the close-button JSX in `{isMobile && (...)}` and ensure the desktop <aside> calls sidebarInner(false). Hot reload should pick it up; verify by re-running this iteration.",
+    "Consider replacing data-testid='sidebar-close-btn' on the desktop hidden copy entirely OR removing the close button from desktop sidebarInner output (not just CSS-hiding via lg:hidden).",
+    "After fix, re-run: at desktop expect count=0; at mobile with overlay open expect count=1."
+  ],
+  "success_rate": {"backend": "n/a", "frontend": "30%"},
+  "retest_needed": true,
+  "full_testing_deferred": true
+}

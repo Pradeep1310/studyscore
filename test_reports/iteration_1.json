@@ -1,0 +1,34 @@
+{
+  "summary": "Full backend + frontend smoke pass for Enrollment Recovery Platform. All 13 backend checks and all 8 frontend flows verified end-to-end including Claude Sonnet 4.5 AI counsellor (real prose returned in ~4s for all 5 tasks).",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "Backend GET /api/ -> 200",
+    "Backend POST /api/auth/login owner@globaledu.io -> 200 with {token,user} (key is 'token' as designed)",
+    "Backend POST /api/auth/login wrong password -> 401",
+    "Backend POST /api/auth/signup (full_name,email,password,agency_name) -> 200 token; new tenant",
+    "Backend GET /api/auth/me -> {user,tenant} Global Edu Consultants",
+    "Backend GET /api/students -> 20 seeded students (tenant-scoped)",
+    "Backend GET /api/students?segment=cold -> 7 students, all cold",
+    "Backend POST/PUT/DELETE /api/students CRUD (note: schema requires 'full_name', not 'name')",
+    "Backend cross-tenant isolation: new tenant sees 0 students",
+    "Backend GET /api/analytics/dashboard returns total_students, by_segment, by_stage, dormant_pipeline, conversion_rate, revenue_recovered_usd, funnel",
+    "Backend POST /api/ai/counsellor: recommend(3106 chars), whatsapp(434 chars), email(1129 chars), objection(4914 chars), next_action(433 chars) — all coherent Claude Sonnet 4.5 prose",
+    "Backend GET /api/admin/agencies & /api/admin/platform-stats work for super_admin; 403 for agency_owner",
+    "Frontend /login prefills owner creds; submit -> /dashboard",
+    "Dashboard KPIs visible with live values (kpi-total=20, kpi-dormant=9, kpi-conversion=10%, kpi-revenue=$8k); segments-card + funnel-card render",
+    "Frontend Students page: students-table with 20 rows; filter-cold narrows to 7 rows",
+    "Frontend StudentDetail loads with ai-counsellor-panel + 5 task buttons",
+    "Frontend ai-whatsapp click renders 434-char Claude output in ai-output (end-to-end Sonnet 4.5 integration verified)",
+    "Frontend ai-next_action click renders fresh 610-char output",
+    "Frontend seg-select change to 'lost' persists after page reload",
+    "Frontend logout-btn returns to /login",
+    "Frontend admin login -> /admin; agencies-table shows Global Edu Consultants (users=2, students=20)"
+  ],
+  "failed": [],
+  "action_items": [
+    "Minor doc/contract note (NOT a bug): /api/auth/signup and POST /api/students require field 'full_name' (not 'name'). Frontend already uses full_name correctly. Worth documenting in API contract for external consumers."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

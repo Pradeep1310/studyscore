@@ -1,0 +1,20 @@
+{
+  "summary": "Narrow retest of WhatsApp <=80 word cap fix on POST /api/students/{id}/rerouting-message for 'Rohan Verma (Re-Route Test)'. Ran WhatsApp draft 3x consecutively, plus email regression and GET rerouting-recommendations sanity. All pass.",
+  "tested_scope": ["backend", "integration"],
+  "passed": [
+    "Auth: counsellor@globaledu.io login returns access_token",
+    "GET /api/students/{id}/rerouting-recommendations: matched_profile = {original_destination:'Canada', student_field:'IT', budget_band:'Medium'}, match_count=1, recommended_destination='Ireland'",
+    "POST rerouting-message {channel:'whatsapp'} Run 1: 67 words (<=80), facts_used correct, no banned universities",
+    "POST rerouting-message {channel:'whatsapp'} Run 2: 80 words (<=80), facts_used correct, no banned universities",
+    "POST rerouting-message {channel:'whatsapp'} Run 3: 74 words (<=80), facts_used correct, no banned universities",
+    "All 3 WhatsApp messages contain ZERO banned strings (Oxford/Cambridge/Imperial/MIT/Stanford/Harvard/Toronto/Melbourne/Sydney/UCLA/Princeton/Yale); only curated Ireland-IT unis referenced (Trinity College Dublin, UCD, Limerick)",
+    "POST rerouting-message {channel:'email'}: message starts with 'Subject:' (183 words — no cap applied, whatsapp-only truncation confirmed)",
+    "facts_used field returns exactly {visa_approval_rate:92.0, tuition_range:'$18,000 - $28,000/yr', university_count:4} on all 4 calls"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "skipped"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Endpoint requires rule_id in body (obtained from GET rerouting-recommendations). WhatsApp word counts across 3 runs: 67/80/74 — all <=80 as expected. Email path correctly uncapped. Fix verified."
+}

@@ -1,0 +1,20 @@
+{
+  "summary": "Phase 5a CSV bulk import verified end-to-end. POST /api/students/import accepts csv_text, parses headers + rows, auto-routes each created student via active routing rule, populates assigned_to/country_interest, and appends timeline event 'Imported via CSV -> auto-routed to <name>'. RBAC enforced (counsellor 403). Invalid rows (missing full_name) returned in errors[] without aborting the batch. Regression endpoints intact.",
+  "tested_scope": ["backend", "auth", "integration"],
+  "passed": [
+    "Manager login (200) + token issued",
+    "POST /api/students/import (manager) returns {created:2, errors:['row 4: missing full_name']} for 3-row CSV (2 valid, 1 invalid)",
+    "Created students have assigned_to populated (QA Auto Staff for USA, QA Test Staff for Canada) via routing rule",
+    "country_interest correctly set on imported records (USA, Canada)",
+    "Timeline last event = 'Imported via CSV -> auto-routed to <counsellor name>'",
+    "RBAC: counsellor POST /api/students/import => 403 'Insufficient permissions'",
+    "Invalid row (missing full_name) does not abort batch; reported in errors[]",
+    "Regression: GET /api/students => 200, GET /api/sops => 200, GET /api/routing/rule => 200"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "skipped"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Frontend import modal UI not yet built per main agent; backend-only iteration. Minor code-smell (non-blocking): CSVImportRequest is defined twice in server.py (lines 438 and 500) — duplicate class; functionally harmless but should be deduped."
+}

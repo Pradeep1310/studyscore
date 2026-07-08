@@ -1,0 +1,127 @@
+{
+  "project_name": "Enrollment Recovery Platform",
+  "design_philosophy": {
+    "persona": "E1 - The Anti-AI Designer",
+    "theme": "Light",
+    "archetype": "1 (Organic & Earthy) blended with Warm Editorial SaaS",
+    "core_principles": [
+      "Warm Editorial CRM: Treat data points as narrative elements. Use soft amber, warm gray, and terracotta tones to create an approachable, human-centric feel.",
+      "Typography-Driven: Rely heavily on a beautiful serif for headings and clean sans-serif for body to mimic a magazine-like structure, reducing cognitive load.",
+      "Organic over Synthetic: No purple/teal gradients. AI features are highlighted with warm, natural accents (ochre or terracotta) rather than 'tech sparkles'.",
+      "Optical Layouts: Generous whitespace, cardless or sharp-edged widgets with 1px borders to keep it grounded."
+    ]
+  },
+  "typography": {
+    "fonts": {
+      "headings": {
+        "family": "'Fraunces', serif",
+        "weights": ["300", "400", "600"],
+        "usage": "H1, H2, Dashboard metric numbers, and major section titles. Imparts warmth, authority, and editorial elegance."
+      },
+      "body": {
+        "family": "'Manrope', sans-serif",
+        "weights": ["400", "500", "600"],
+        "usage": "All UI text, buttons, CRM lists, tabular data. Clean, geometric, and highly readable."
+      }
+    },
+    "hierarchy": {
+      "h1": "text-4xl sm:text-5xl tracking-tight leading-none font-light text-charcoal-900",
+      "h2": "text-2xl sm:text-3xl tracking-tight leading-tight font-normal text-charcoal-900",
+      "h3": "text-xl font-medium tracking-tight text-charcoal-800",
+      "metric_value": "text-5xl font-light font-serif tracking-tighter text-charcoal-900",
+      "body": "text-base leading-relaxed text-charcoal-700",
+      "small_label": "text-xs font-semibold tracking-[0.15em] uppercase text-terracotta-600"
+    }
+  },
+  "colors": {
+    "background": {
+      "app": "#F9F7F4",
+      "surface": "#FFFFFF",
+      "surface_alt": "#F1EFEA"
+    },
+    "text": {
+      "primary": "#2D2A26",
+      "secondary": "#5C5853",
+      "muted": "#8A857E"
+    },
+    "brand": {
+      "primary": "#E06D53",
+      "primary_hover": "#C95D45",
+      "accent_ai": "#D4A373"
+    },
+    "status": {
+      "hot": "#E06D53",
+      "warm": "#E89B5F",
+      "cold": "#7D9B8E",
+      "lost": "#A39F99"
+    },
+    "borders": {
+      "default": "#E5E2DC",
+      "focus": "#E06D53"
+    }
+  },
+  "layout_and_spacing": {
+    "spacing_scale": "Generous spacing. Use p-6 or p-8 for internal card paddings. gap-8 between major sections.",
+    "dashboard_grid": "The 'Control Room' grid but with an editorial twist. grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Tight gap-4 for metrics, but items have large internal padding.",
+    "surface_strategy": "Grid Borders Pattern. Instead of floating shadow cards, use a solid surface with 1px borders (border-[#E5E2DC]) and sharp corners (rounded-none or max rounded-sm). Removes the 'bubble' feel of standard SaaS."
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#E06D53] text-white hover:bg-[#C95D45] rounded-sm px-6 py-2.5 font-medium transition-colors shadow-sm",
+      "secondary": "bg-transparent border border-[#E5E2DC] text-[#2D2A26] hover:bg-[#F1EFEA] rounded-sm px-6 py-2.5 transition-colors",
+      "ai_action": "bg-[#D4A373]/10 border border-[#D4A373]/30 text-[#9C703C] hover:bg-[#D4A373]/20 rounded-sm px-4 py-2 flex items-center gap-2"
+    },
+    "cards": {
+      "default": "bg-white border border-[#E5E2DC] rounded-sm p-6 shadow-sm",
+      "metric": "bg-white border-l-4 border-l-[#E06D53] border-y border-r border-y-[#E5E2DC] border-r-[#E5E2DC] p-6 rounded-sm"
+    },
+    "ai_counsellor_panel": {
+      "styling": "A sticky side-panel with a warm background (#FDFBF7), distinct from the main white content area. Uses a top border accent of ochre (#D4A373). Avoid standard bot avatars; use a clean text-driven 'Assistant' label."
+    },
+    "kanban_board": {
+      "styling": "Columns are subtly tinted backgrounds (e.g., bg-white/50). Cards are white, flat, 1px border. Drag indicators should be subtle."
+    }
+  },
+  "motion_and_interactions": {
+    "hover_states": "Buttons and interactive cards must clearly shift background color. No extreme scaling. Use subtle translate-y-px for cards.",
+    "transitions": "transition-all duration-200 ease-out",
+    "ai_generation": "Use a subtle text-color shimmer or a slow pulse on the border, rather than a generic spinner, when the AI is writing a WhatsApp script."
+  },
+  "icons_and_assets": {
+    "library": "lucide-react",
+    "style": "Use stroke-width of 1.5 for a delicate, refined look matching the editorial theme."
+  },
+  "accessibility": {
+    "contrast": "Ensure all text, especially the '#8A857E' muted text, passes at least AA contrast on the #F9F7F4 background.",
+    "testing": "All interactive elements MUST include 'data-testid' attribute (e.g., data-testid='login-submit-button', data-testid='kanban-card')."
+  },
+  "media": {
+    "hero_backgrounds": [
+      {
+        "url": "https://images.unsplash.com/photo-1592280771190-3e2e4d571952?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NjZ8MHwxfHNlYXJjaHwzfHxnbG9iYWwlMjB1bml2ZXJzaXR5JTIwY2FtcHVzJTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc4MjcyMDc4MXww&ixlib=rb-4.1.0&q=85",
+        "description": "Global university campus architecture, suitable for login/auth background or Super Admin headers.",
+        "category": "hero"
+      }
+    ],
+    "people_and_students": [
+      {
+        "url": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2ODl8MHwxfHNlYXJjaHwyfHxkaXZlcnNlJTIwaW50ZXJuYXRpb25hbCUyMHN0dWRlbnRzJTIwc3R1ZHlpbmd8ZW58MHx8fHwxNzgyNzIwNzgxfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Diverse international students studying/laughing, ideal for agency dashboard empty states or onboarding screens.",
+        "category": "illustration"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1573497620053-ea5300f94f21?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBhY2FkZW1pYyUyMGNvdW5zZWxsb3J8ZW58MHx8fHwxNzgyNzIwNzgxfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Professional academic counsellor with student, useful for 'AI Counsellor' contextual headers or CRM empty states.",
+        "category": "context"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Inject fonts: Import 'Fraunces' and 'Manrope' from Google Fonts into index.css or tailwind base.",
+    "Set up Tailwind configuration to extend colors with the provided hex codes (e.g., brand-primary: #E06D53, app-bg: #F9F7F4).",
+    "Avoid Shadcn default styling: aggressively override the rounded-md borders to rounded-sm or rounded-none, and replace heavy shadow utilities with shadow-sm and strict 1px borders.",
+    "Implement the Layout: Use the custom background color (#F9F7F4) on the body. Dashboards should not feel boxed-in.",
+    "For the Kanban and CRM modules, utilize the specific status colors defined for Hot/Warm/Cold/Lost.",
+    "Never use purple or teal for the AI Counsellor feature; stick to the earthy ochre/terracotta palette."
+  ]
+}

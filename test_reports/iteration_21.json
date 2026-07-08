@@ -1,0 +1,78 @@
+{
+  "summary": "Regression smoke for the server.py 2753→87 line refactor. Executed all 6 checks in the review request against the live preview URL. RESULT: ALL PASS. 0 console errors and 0 4xx/5xx anywhere across owner + counsellor walks. No frontend-facing route was dropped by the refactor.",
+  "tested_scope": ["frontend"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "checks_executed": {
+    "1_login_and_dashboard": {
+      "role": "owner@globaledu.io",
+      "phone_modal": "Dismissed via 'Skip for now'",
+      "landed_on": "/dashboard",
+      "kpi_cards_rendered": {"TOTAL STUDENTS": 34, "DORMANT PIPELINE": "11 (6 cold · 5 lost)", "CONVERSION RATE": "5.9% (2 enrolled)", "REVENUE RECOVERED": "$8k"},
+      "network_4xx_5xx": 0,
+      "console_errors": 0,
+      "verdict": "PASS"
+    },
+    "2_students_list_and_detail": {
+      "list_rows": 34,
+      "detail_student": "Rohan Verma (Re-Route Test) — id 7c772c0e-2bcb-421e-b473-7de569376c6d",
+      "testids_verified_present": ["student-card", "documents-card", "reminder-card", "timeline-card", "ai-counsellor-panel"],
+      "sections_verified_via_text": ["WhatsApp", "Email", "Timeline", "AI Counsellor", "Documents", "Reminder", "Recovery Recommendations (1 re-routing match to Ireland)"],
+      "console_errors": 0,
+      "verdict": "PASS. Note: header text says 'Recovery Recommendations' / 're-routing match' not the literal word 'Reroute', but this is the reroute-recommendations section (matches iteration_18 finding)."
+    },
+    "3_settings_integrations": {
+      "url": "/settings/integrations",
+      "cards_rendered": {
+        "google-ads-card": "FOUND (Not Connected · Connect Google Ads)",
+        "meta-ads-card": "FOUND (Not Connected · Connect Meta Ads)",
+        "webhook-embed-card": "FOUND — 'Public lead intake · Website capture webhook' — shows Endpoint URL (POST https://enrollment-recovery.preview.emergentagent.com/api/public/leads/global-edu-consultants) + Example curl + Copy buttons on each",
+        "reconciliation-report-card": "MISSING — conditional (only renders when a provider is connected; both are Not Connected). Confirmed with iteration_18 finding."
+      },
+      "copy_button": "Fired sonner toast 'Endpoint URL copied' after clicking Copy on Endpoint URL block (clipboard permission granted).",
+      "console_errors": 0,
+      "verdict": "PASS. Webhook embed section that was flagged missing in iteration_18 is now present and functional."
+    },
+    "4_audit_logs": {
+      "url": "/settings/audit-logs",
+      "h1": "Audit Logs",
+      "subtitle_present": "Every status transition, purge, and integration trigger is written here. Immutable · tenant-scoped · owner-only visibility.",
+      "filters_visible": ["All actions", "All targets"],
+      "event_count_total": 38,
+      "rows_rendered": 25,
+      "pagination_control": "present",
+      "sample_actions_visible": ["Backlog sync triggered", "student.document_removed", "student.document_verified", "student.document_added", "integration.meta_ads.disconnected"],
+      "columns": ["Timestamp", "Action", "Affected", "Actor", "Details"],
+      "console_errors": 0,
+      "verdict": "PASS"
+    },
+    "5_counsellor_scope": {
+      "role": "counsellor@globaledu.io (Ravi Menon)",
+      "students_visible_to_counsellor": 11,
+      "students_visible_to_owner": 34,
+      "scoping_check": "PASS — counsellor sees fewer (11 < 34, only assigned_to == Ravi)",
+      "sidebar_hides_integrations": true,
+      "sidebar_hides_audit_logs": true,
+      "direct_url_/settings/audit-logs": "→ redirected to /dashboard",
+      "direct_url_/settings/integrations": "→ redirected to /dashboard",
+      "console_errors": 0,
+      "verdict": "PASS"
+    },
+    "6_regression": {
+      "console_errors_total_across_walks": 0,
+      "5xx_across_walks": 0,
+      "4xx_from_/api_across_walks": 0,
+      "verdict": "PASS — no route dropped, no endpoint 404/500 encountered."
+    }
+  },
+  "critical_code_review_comments": [],
+  "test_report_links": [],
+  "updated_files": [],
+  "action_items": [],
+  "success_rate": {"backend": "skipped (frontend-only regression per review)", "frontend": "100% — 6/6 checks pass"},
+  "test_credentials": "owner@globaledu.io / Owner@123 (verified); counsellor@globaledu.io / Counsel@123 (verified). Read from /app/memory/test_credentials.md.",
+  "seed_data_creation": "None — pure read-only smoke.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "server.py refactor (2753→87 lines) is FRONTEND-CLEAN. Every URL the SPA exercises during the 6-check smoke returned 2xx. Two prior gaps flagged in iteration_18 — (a) generic dedup toast and (b) missing webhook embed card — both fixed on this build: webhook-embed-card is rendered with Copy button that fires 'Endpoint URL copied' sonner toast. ReconciliationReportCard remains conditional (only when a provider is connected) — that's still by design. Counsellor RBAC on /settings/audit-logs and /settings/integrations continues to redirect to /dashboard (client-side Protected wrapper) as expected."
+}

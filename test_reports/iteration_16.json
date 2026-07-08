@@ -1,0 +1,45 @@
+{
+  "summary": "Bulk Import (CSV) + Clear-all on Re-Routing engine fully verified. 16/16 backend pytest cases pass (CSV preview/execute for all 3 collections, FK enforcement on rules + shortlists, objection_1..3/response_1..3 pair parsing into objection_scripts, intake_months comma-list parsing, RBAC 403 for counsellor on all 6 endpoints, route-ordering /all NOT shadowed by /{id}, regression on /api/students/{id}/rerouting-recommendations as agency_owner). All UI flows on /admin/reroute verified for Destinations/Rules/Shortlists tabs.",
+  "tested_scope": ["backend", "frontend"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "passed": [
+    "Backend: POST /api/admin/destinations/import preview returns {preview,total_rows,would_skip}; empty country_name reported as 'country_name is empty'",
+    "Backend: POST /api/admin/destinations/import execute:true creates row, returns {created, skipped}, and GET /api/admin/destinations shows new row",
+    "Backend: POST /api/admin/rerouting-rules/import FK rejects unknown recommended_destination with descriptive reason ('not in destinations collection')",
+    "Backend: rules CSV parses objection_1/response_1..objection_3/response_3 into objection_scripts array (3 pairs verified)",
+    "Backend: POST /api/admin/university-shortlists/import FK rejects unknown destination",
+    "Backend: DELETE /api/admin/destinations/all, /admin/rerouting-rules/all, /admin/university-shortlists/all all return 200 with {deleted: <count>} -- route ordering correct, NOT shadowed by /{id}",
+    "Backend: Re-seed via /app/backend/seed_rerouting.py restored 10 destinations, 17 rules, 32 shortlists",
+    "Backend RBAC: counsellor@globaledu.io gets 403 on all 6 endpoints (3 import POSTs, 3 clear-all DELETEs)",
+    "Backend regression: agency_owner GET /api/students/{id}/rerouting-recommendations returns 200",
+    "Frontend: Login as admin@enrol.io -> /admin/reroute loads with destinations-panel",
+    "Frontend: All 3 tabs show Import CSV + Clear all buttons (dest-import-btn/dest-clear-btn, rule-import-btn/rule-clear-btn, sl-import-btn/sl-clear-btn)",
+    "Frontend: Destinations Import CSV modal opens; pasting CSV + Parse & preview shows preview AND skipped block with 'Row 3: country_name is empty'",
+    "Frontend: Confirm import imports 1 row; result block shows '1 destination imported, 1 skipped'; new destination-row-TEST_Zogonia visible in table",
+    "Frontend: Clear-all modal -- destructive button disabled on wrong phrase; ENABLED on 'CLEAR DESTINATIONS' (case-insensitive verified); cancelled without wiping data",
+    "Frontend: Rule editor (Add rule) renders WITHOUT blank screen -- FIELDS/BANDS undefined-variable bug confirmed FIXED; rule-field and rule-band selects render all canonical options",
+    "Frontend: Shortlist editor (Add entry) renders WITHOUT blank screen; sl-field options populated",
+    "Frontend: Rules + Shortlists Import CSV and Clear all modals open correctly (not executed to preserve seeded data)"
+  ],
+  "failed": [],
+  "test_report_links": [
+    "/app/backend/tests/test_reroute_csv.py",
+    "/app/test_reports/pytest/reroute_csv_results.xml"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_reroute_csv.py"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Route ordering verified: /admin/{collection}/all declared BEFORE /{id} routes in server.py (lines 1157, 1196, 1244) -- fix is correct and tests confirm it works.",
+    "CSV import endpoints share an identical RerouteCSVImportRequest pattern; could be DRY-refactored but current duplication is acceptable since per-collection parsing logic differs.",
+    "RBAC dependency `require_roles('super_admin')` is consistently applied to all 6 new endpoints."
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100%"},
+  "test_credentials": "admin@enrol.io/Admin@123 (super_admin), counsellor@globaledu.io/Counsel@123 (counsellor), owner@globaledu.io/Owner@123 (agency_owner)",
+  "seed_data_creation": "Re-seeded via python /app/backend/seed_rerouting.py inside test_reseed_after_clear -- 10/17/32 confirmed. Test row TEST_Zogonia inserted via UI test and cleaned up via API.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend reusable pytest suite at /app/backend/tests/test_reroute_csv.py. The TestClearAllRouting class wipes all 3 collections then re-seeds via subprocess; if you re-run it, downstream rerouting-recommendation tests still pass because the reseed completes before TestRegressionRecommendations runs. UI seeded data verified intact after run."
+}

@@ -1,0 +1,50 @@
+{
+  "summary": "Frontend-only E2E verification of the new in-app file uploader (Upload | Paste cloud link tab switcher) inside StudentDocuments.jsx. All 7 request scenarios PASSED end-to-end against the live preview backend using owner@globaledu.io.",
+  "test_scenarios_run": [
+    {"name": "Upload tab renders (tabs, panel, disabled submit)", "result": "PASS"},
+    {"name": "File upload flow: presign -> PUT (XHR progress) -> attach; toast + Uploaded badge + row +1", "result": "PASS"},
+    {"name": "Clickable download link (signed /api/files/download?token=... URL)", "result": "PASS"},
+    {"name": "Paste cloud link tab still works (external Drive URL, no Uploaded badge)", "result": "PASS"},
+    {"name": "Delete uploaded file (cascade to storage; toast + row removal)", "result": "PASS"},
+    {"name": "Client-side 25 MB cap (30 MB file rejected, no summary, button stays disabled)", "result": "PASS"},
+    {"name": "Regression: 0 console errors, 0 4xx/5xx from app APIs during the walk", "result": "PASS"}
+  ],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "observations": [
+    "Signed download href verified: starts with https://enrollment-recovery.preview.emergentagent.com/api/files/download?token=... and includes name=<base64url> query param.",
+    "'Uploaded' badge only rendered for internal-storage-backend docs; external Drive link row correctly renders with just PENDING (no Uploaded badge).",
+    "Progress bar element (data-testid=doc-upload-progress) rendered momentarily during PUT — network upload was fast for the 1.5 KB test payload so it flashed quickly, but the element existed in the DOM.",
+    "onFilePicked resets input value on oversize (e.target.value = ''), so re-picking the same big file would re-fire the guard — good UX.",
+    "Doc list refresh after both upload and delete works via load() re-fetch."
+  ],
+  "playwright_note": "The browser's native confirm() dialog blocks Playwright's click action until the page.on('dialog') listener completes, and empirically this caused Playwright's click promise to time out despite the dialog being accepted (both click and dispatch_event hung). Workaround used: page.evaluate(\"window.confirm = () => true\") to auto-accept, after which delete flowed normally and 'Removed' toast + row-disappearance were observed. This is a test-environment quirk, NOT a product bug.",
+  "http_traffic_summary": {
+    "app_api_4xx_5xx_count": 0,
+    "internal_storage_endpoints_used": [
+      "POST /api/students/{id}/documents/presign -> 200",
+      "PUT  /api/files/upload?token=...          -> 200",
+      "POST /api/students/{id}/documents          -> 200 (verifies object_key)",
+      "DELETE /api/students/{id}/documents/{id}   -> 200 (cascade delete)"
+    ],
+    "console_errors": 0
+  },
+  "critical_code_review_comments": [
+    "StudentDocuments.jsx: file input has accept={ACCEPT_STR} but onFilePicked does NOT re-validate content_type client-side; a user could rename a .exe to .pdf and get to the presign step. The backend LocalDiskDriver enforces the allowed set, so the failure is caught server-side — acceptable, but a nicer UX would surface a client-side type toast before the network call.",
+    "The link tab and upload tab share the same `form` state (file_name/notes/doc_type/storage_url). Switching tabs mid-typing leaks values across modes. Consider isolating form state per tab or clearing on tab switch.",
+    "window.confirm() for delete is fine functionally but is a11y/UX-hostile inside a design-system app; a shadcn AlertDialog would fit better and be Playwright-friendly.",
+    "docs list uses `d.storage_url` as href — for internal docs this is the signed URL with ~6h TTL. After 6h a page kept open will have dead links until re-fetched. Consider computing the href on click via a refresh, or documenting the TTL in the tooltip."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only per request)", "frontend": "100% (7/7 scenarios pass)"},
+  "test_credentials": "owner@globaledu.io / Owner@123 — worked; no phone modal actually appeared this session (already dismissed previously).",
+  "seed_data_creation": "Uploaded 1 x test-doc.pdf (deleted at end) and attached 1 x External-Ref.pdf (still attached to student b1e80de1-cd42-426a-9a13-2948315ff04d — Rohan Verma / Re-Route Test). Consider having main agent delete the leftover External-Ref.pdf row if the seeded state must stay clean; harmless otherwise.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "For any playwright flow that hits window.confirm(), pre-inject `await page.evaluate('window.confirm = () => true')` before the trigger; page.on('dialog', d.accept()) alone was insufficient in this env and caused click() to hang for the full timeout. All doc-* data-testid selectors are documented in /app/frontend/src/components/StudentDocuments.jsx. Signed download URL prefix is REACT_APP_BACKEND_URL + '/api/files/download?token='.",
+  "rca of the issue": "No product bug encountered. Only a testing-side quirk with confirm()."
+}

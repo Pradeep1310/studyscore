@@ -1,0 +1,39 @@
+{
+  "summary": "Frontend-only verification of Meta Ads card, Student Documents card (Add/Verify/Delete), and regression across 9 routes as agency owner. All items PASS with 0 console errors and 0 5xx API responses. Documents card renders in correct position (between Reroute Recommendations and Follow-up reminder). Meta Ads card is the FULL interactive component (title, subtitle, disconnected pill, Connect Meta Ads button) and Connect click hits /api/integrations/meta/connect and redirects to facebook.com/v18.0/dialog/oauth without crashing the SPA.",
+  "tested_scope": ["frontend"],
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "passed": [
+    "Login as owner@globaledu.io/Owner@123 succeeds; 'Link phone for mobile login' modal dismissed via 'Skip for now'",
+    "/settings/integrations renders Google Ads (Not Connected) and Meta Ads (Not Connected) side-by-side. No 'coming soon' placeholder text present",
+    "meta-ads-card visible with label 'Advertising · Custom Audiences', title 'Meta Ads', pill meta-status-pill-disconnected='Not connected', body copy explaining Cold/Lost sync, and Connect Meta Ads button (meta-connect-btn)",
+    "Clicking meta-connect-btn triggers GET /api/integrations/meta/connect and redirects to https://www.facebook.com/v18.0/dialog/oauth?client_id=CHANGE_ME&... (expected, since env is placeholder). SPA does NOT crash before redirect. 0 console errors.",
+    "/students -> click first row -> student detail loads with documents-card visible, positioned AFTER RerouteRecommendations and BEFORE Follow-up reminder (Set a nudge)",
+    "documents-card shows label 'Documents', title 'Application dossier', helper copy, doc-add-toggle 'Add document' button, and doc-empty state 'No documents yet...'",
+    "Add flow: doc-add-toggle -> fills file_name='Test-Passport.pdf', doc_type=passport, storage_url='https://drive.google.com/file/d/test/view', notes='Testing dossier upload' -> doc-save. Toast 'Document attached' shown. Row appears with Pending pill + Verify + Reject + Trash",
+    "Verify flow: doc-verify-{id} click -> toast 'Document verified', pill flips to 'Verified' with 'Verified by Anita Desai on 7/6/2026' timestamp, Verify button removed (Reject + Trash remain)",
+    "Delete flow: browser.confirm auto-accepted, doc-remove-{id} click -> toast 'Removed', doc-empty state returns",
+    "Regression: /dashboard, /students, /board (Kanban), /recovery, /countries, /team, /routing, /settings/integrations, /settings/audit-logs all render with content and headings. 0 console errors, 0 pageerror, 0 5xx API responses across the full pass",
+    "Student detail page still shows Recovery recommendations widget (1 re-routing match for Rohan Verma Cold student)"
+  ],
+  "failed": [],
+  "notes_and_minor_observations": [
+    "Kanban route path is /board (per App.js) not /kanban as stated in the review request — /kanban redirects to /dashboard because it is not registered. This is a NAMING discrepancy in the review request, NOT a bug. UI itself displays title 'Kanban' at /board and lists all 4 segments (Hot 7 / Warm 15 / Cold 6 / Lost 5).",
+    "ReconciliationReportCard, sync stats, and jobs table are NOT rendered on /settings/integrations in the disconnected state — only the two connect cards (Google Ads + Meta Ads) render side-by-side. This is expected behaviour (those sub-components are conditional on the provider being connected, which is not the case with CHANGE_ME env). No JS console error either way.",
+    "Meta env vars META_OAUTH_CLIENT_ID=CHANGE_ME confirmed in /app/backend/.env — the Facebook OAuth landing page will show a client_id error on Facebook's side, but that is expected per the review request."
+  ],
+  "test_report_links": [],
+  "updated_files": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "StudentDocuments.jsx is ~250 lines, well-scoped, uses data-testids on every interactive element. No obvious issues.",
+    "MetaAdsCard in Settings.jsx (lines 539-720) mirrors the Google Ads card pattern; testids present as documented (meta-ads-card, meta-connect-btn, meta-status-pill-{status}, etc.).",
+    "Minor UX suggestion: the browser's native window.confirm() is used for document deletion in StudentDocuments.jsx line 77. Consider replacing with an app-level confirm dialog for consistency (not blocking)."
+  ],
+  "success_rate": {"backend": "skipped (backend covered by 138 pytest cases)", "frontend": "100%"},
+  "test_credentials": "owner@globaledu.io/Owner@123",
+  "seed_data_creation": "Added and deleted one test document (Test-Passport.pdf) on student ef75dece-d61c-4ccb-9c94-0c48c54c5ffc. Clean state restored — doc-empty state confirmed after delete.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Meta OAuth env vars are placeholder CHANGE_ME; do not treat Facebook's error page as a bug. To fully validate connected-state UI (config form, stats block, disconnect), the Meta app would need real client_id/secret in /app/backend/.env. Documents test data is fully cleaned up. Regression clean across 9 routes."
+}

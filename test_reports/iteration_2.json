@@ -1,0 +1,50 @@
+{
+  "summary": "Phase 2 backend + frontend smoke tested. All new endpoints (kanban/move, reminders CRUD+complete, recovery/queue, students/{id}/whatsapp, students/{id}/email) functional. WhatsApp endpoint correctly returns 502 with Twilio error AND logs failure to student timeline (graceful path). Email endpoint returns not_configured stub and appends 'Email drafted' timeline event. Frontend Kanban (4-col segment / 6-col stage toggle, 20 cards), Recovery page (reminders-grid + 3 reminder buckets + dormancy bucket), and StudentDetail (reminder-card, send-whatsapp, send-email with visible toast) all render and operate. Phase 1 regression checks (login, students list, dashboard) still pass.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "POST /api/auth/login owner@globaledu.io → 200 with JWT",
+    "POST /api/kanban/move dimension=segment value=warm → 200 {ok:true}",
+    "POST /api/kanban/move invalid value 'bogus' → 400",
+    "POST /api/kanban/move with bogus student_id → 404 (tenant/existence guard)",
+    "POST /api/reminders → 200 returns id; persists",
+    "GET /api/reminders?scope=all|due_today|overdue|upcoming → 200, filters apply (due_today=1)",
+    "PUT /api/reminders/{id}/complete → 200",
+    "GET /api/recovery/queue → 200 total=8 buckets {30d:0, 60d:0, 90d_plus:8} with stale_days fields (close to expected ~9)",
+    "POST /api/students/{id}/whatsapp → 502 with Twilio 'could not find a Channel with the specified From address' (expected, FROM not WA-enabled) AND timeline event 'WhatsApp send failed: ...' appended — graceful failure verified",
+    "POST /api/students/{id}/email → 200 {status:not_configured, draft_saved:true} + timeline 'Email drafted' event appended",
+    "Regression: GET /api/students 200, GET /api/analytics/dashboard 200",
+    "Frontend login → /dashboard navigation",
+    "Sidebar shows Kanban and Recovery links (visible in UI screenshot)",
+    "Frontend /board: kanban-toggle-segment + kanban-toggle-stage present, 4 segment columns, 6 stage columns after toggle, 20 kanban-card-* rendered",
+    "Frontend /recovery: reminders-grid present, 3 reminder buckets (due_today/overdue/upcoming), 1 dormancy bucket rendered (90d_plus — only non-empty bucket)",
+    "Frontend StudentDetail: reminder-card / reminder-date / reminder-note / reminder-add all present and reminder add submits",
+    "Frontend ai-whatsapp → send-whatsapp button appears, click does not crash UI",
+    "Frontend ai-email → send-email click → visible toast 'Draft saved — configure SendGrid to send' (confirmed via screenshot)"
+  ],
+  "failed": [
+    {
+      "area": "frontend / a11y test-ids",
+      "issue": "Sidebar nav links for Kanban and Recovery are missing data-testid='nav-kanban' and 'nav-recovery' attributes. Links are visually present and functional, but the documented test-ids are not on the DOM elements.",
+      "evidence": "page.query_selector('[data-testid=\"nav-kanban\"]') returned None; page.query_selector('[data-testid=\"nav-recovery\"]') returned None. Sidebar screenshot shows the links rendered.",
+      "priority": "LOW"
+    },
+    {
+      "area": "frontend / recovery dormancy buckets",
+      "issue": "Recovery page renders only 1 dormancy bucket (90d_plus) instead of 3. Backend returns 30d=0 and 60d=0, so likely the page hides empty buckets. Review request expected all 3 buckets to be visible (with the 90+ showing ~9 students).",
+      "evidence": "page.query_selector_all('[data-testid^=\"bucket-\"]') → 1; backend buckets {30d:0, 60d:0, 90d_plus:8}. Minor — consider rendering empty buckets with a 0 count.",
+      "priority": "LOW"
+    }
+  ],
+  "action_items": [
+    "Add data-testid='nav-kanban' and data-testid='nav-recovery' to the sidebar nav links in /app/frontend/src/components/Layout.jsx (low priority — links work, only test-ids are missing).",
+    "Optional: render all 3 dormancy buckets (30d/60d/90d_plus) on /recovery even when empty so users see the full timeline view.",
+    "No backend code changes required — all new Phase 2 endpoints pass functional and tenant-isolation checks."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "~90% (2 LOW cosmetic gaps)"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": {
+    "twilio": "FROM number +918839911319 is NOT WhatsApp-enabled; Twilio returns 'could not find a Channel with the specified From address'. Backend handles this gracefully — returns 502 with the Twilio error message and appends a 'WhatsApp send failed' event to the student timeline. This matches the agent-to-agent context note.",
+    "sendgrid": "Confirmed MOCKED/STUB: SENDGRID_API_KEY is empty in backend/.env, endpoint returns {status:'not_configured', draft_saved:true} by design. Toast 'Draft saved — configure SendGrid to send' visible in UI."
+  }
+}

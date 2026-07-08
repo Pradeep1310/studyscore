@@ -1,0 +1,19 @@
+{
+  "summary": "Re-tested sidebar-close-btn duplicate fix after frontend supervisor restart. Hard-reload performed on each navigation. All 3 verification items PASS: desktop has 0 close buttons, mobile overlay has exactly 1 close button, and clicking it dismisses the overlay.",
+  "tested_scope": ["frontend"],
+  "passed": [
+    "Desktop 1280x800 /dashboard: [data-testid=sidebar-close-btn] count = 0 (expected 0)",
+    "Desktop 1280x800: [data-testid=app-sidebar] is visible",
+    "Mobile 375x800: mobile-topbar visible; desktop sidebar hidden",
+    "Mobile 375x800: tapping sidebar-open-btn shows mobile-sidebar-overlay",
+    "Mobile 375x800 with overlay open: [data-testid=sidebar-close-btn] count = 1 (expected 1)",
+    "Mobile: clicking sidebar-close-btn dismisses mobile-sidebar-overlay (count=0, not visible)",
+    "Login flow with counsellor@globaledu.io works and redirects to /dashboard"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "skipped", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Frontend bundle is now fresh — no stale duplicate close button observed. Layout.jsx sidebarInner(isMobile) gating works correctly on both viewports."
+}

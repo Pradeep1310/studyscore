@@ -1,0 +1,22 @@
+{
+  "summary": "Verified expanded re-routing seed (10 destinations / 17 rules / 32 shortlists) and new dual-signal banner UI with score + best re-route. Counsellor flow on Rohan Verma works: matched_profile {Canada/IT/Medium}, exactly 1 reco (Ireland) with 92% visa, $18,000-$28,000/yr tuition, 2 years (Stamp 1G) PSW, 4 universities (Trinity/UCD/DCU/Limerick), 3 objection scripts. Recovery-score returns numeric (72/100) and persists. WhatsApp draft <= 80 words, no hallucinated universities. Admin /admin/reroute renders the expanded data set.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "POST /api/auth/login (super_admin & counsellor) returns JWT",
+    "GET /api/admin/destinations: 10 destinations [Australia, France, Germany, Ireland, Malta, Netherlands, New Zealand, Singapore, United Kingdom, United States]",
+    "GET /api/admin/rerouting-rules: 17 rules; spot-checks PASS — Canada/IT/Medium->Ireland, Canada/IT/Low->Germany, Canada/IT/High->United States, United Kingdom/Business/Medium->Netherlands, United States/IT/Medium->Ireland (rules use 'United Kingdom'/'United States' naming, not 'UK'/'US')",
+    "GET /api/admin/university-shortlists: 32 entries total; ?destination=Ireland -> 8; ?destination=Ireland&student_field=IT -> 4 (Trinity/UCD/DCU/Limerick)",
+    "GET /api/students/{id}/rerouting-recommendations (Rohan Verma): matched_profile={Canada/IT/Medium}, 1 reco = Ireland with destination_details (92%, $18,000-$28,000/yr, 2 years (Stamp 1G)), 4 universities, 3 objection scripts",
+    "POST /api/students/{id}/recovery-score returns {score:72, reason:'...'} and persists",
+    "Frontend dual-signal-banner visible on reroute-panel with score-signal (left) and best-reroute-signal (right) showing 'Ireland · 92% visa · $18,000 - $28,000/yr'",
+    "reroute-score-btn click renders reroute-score-value (72/100) + reason text; button label is 'Recompute' once persisted",
+    "WhatsApp draft generated, word count <= 80, no hallucinated universities (only Trinity/UCD/DCU/Limerick referenced)",
+    "Super admin /admin/reroute loads with expanded destinations table visible (10 entries including Ireland, Germany, Netherlands, etc.)"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Admin rules use full country names ('United Kingdom', 'United States') rather than abbreviations ('UK', 'US') — both spot-check rules were found and target destinations match expectations. During recompute click, the score button briefly shows '…' (loading spinner) before reverting to 'Recompute' — expected behavior, not a defect."
+}

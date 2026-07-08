@@ -1,0 +1,151 @@
+import { useEffect, useState } from "react";
+import api from "../lib/api";
+import { useAuth } from "../lib/auth";
+import Layout from "../components/Layout";
+import { TrendingUp, Users, Flame, DollarSign, Sparkles } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
+
+const SEGMENT_META = {
+  hot:  { label: "Hot",  color: "#E06D53", desc: "Engaged & ready" },
+  warm: { label: "Warm", color: "#E89B5F", desc: "Active conversation" },
+  cold: { label: "Cold", color: "#7D9B8E", desc: "Dormant — needs revival" },
+  lost: { label: "Lost", color: "#A39F99", desc: "Disengaged" },
+};
+
+const STAGE_LABEL = {
+  inquiry: "Inquiry", shortlisting: "Shortlisting", applying: "Applying",
+  offer: "Offer", visa: "Visa", enrolled: "Enrolled",
+};
+
+function Metric({ label, value, sub, accent = "#E06D53", testid }) {
+  return (
+    <div className="bg-white border border-line p-6 rounded-sm relative overflow-hidden" data-testid={testid}>
+      <div className="absolute left-0 top-0 bottom-0 w-[3px]" style={{ backgroundColor: accent }} />
+      <div className="label-eyebrow mb-3" style={{ color: accent }}>{label}</div>
+      <div className="font-serif text-5xl font-light text-ink-900 tracking-tight leading-none">{value}</div>
+      {sub && <div className="text-sm text-ink-500 mt-3">{sub}</div>}
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const { user, tenant } = useAuth();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get("/analytics/dashboard").then((r) => setData(r.data)).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <Layout><div className="p-8 text-ink-500">Loading…</div></Layout>;
+  if (!data) return <Layout><div className="p-8 text-destructive">Failed to load.</div></Layout>;
+
+  const funnel = data.funnel.map((f) => ({ ...f, label: STAGE_LABEL[f.stage] }));
+
+  return (
+    <Layout>
+      <div className="px-10 py-10 max-w-7xl">
+        <div className="flex items-end justify-between mb-10">
+          <div>
+            <div className="label-eyebrow mb-3">Overview · {tenant?.name || "Platform"}</div>
+            <h1 className="font-serif text-5xl font-light leading-none">
+              Hello, {user.full_name.split(" ")[0]}.
+            </h1>
+            <p className="text-ink-700 mt-3 max-w-xl">
+              Here is the state of your pipeline — and how much of it is waiting to be recovered.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-ink-500">
+            <Sparkles className="w-3.5 h-3.5 text-brand-ai" strokeWidth={1.5} />
+            AI Counsellor ready
+          </div>
+        </div>
+
+        {/* KPIs */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          <Metric label="Total Students" value={data.total_students} sub="Across all stages"
+            accent="#2D2A26" testid="kpi-total" />
+          <Metric label="Dormant Pipeline" value={data.dormant_pipeline}
+            sub={`${data.by_segment.cold} cold · ${data.by_segment.lost} lost`}
+            accent="#7D9B8E" testid="kpi-dormant" />
+          <Metric label="Conversion Rate" value={`${data.conversion_rate}%`} sub={`${data.by_stage.enrolled} enrolled`}
+            accent="#E89B5F" testid="kpi-conversion" />
+          <Metric label="Revenue Recovered" value={`$${(data.revenue_recovered_usd / 1000).toFixed(0)}k`}
+            sub="Based on enrolled commissions" accent="#E06D53" testid="kpi-revenue" />
+        </div>
+
+        {/* Segments + Funnel */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div className="lg:col-span-2 bg-white border border-line rounded-sm p-6" data-testid="segments-card">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <div className="label-eyebrow mb-1">Lead Segments</div>
+                <h3 className="font-serif text-2xl">Where they stand</h3>
+              </div>
+              <Flame className="w-5 h-5 text-brand" strokeWidth={1.5} />
+            </div>
+            <div className="space-y-3">
+              {Object.entries(data.by_segment).map(([k, v]) => {
+                const meta = SEGMENT_META[k];
+                const pct = data.total_students ? Math.round((v / data.total_students) * 100) : 0;
+                return (
+                  <div key={k} data-testid={`segment-${k}`}>
+                    <div className="flex items-baseline justify-between mb-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: meta.color }} />
+                        <span className="text-sm font-medium">{meta.label}</span>
+                        <span className="text-xs text-ink-500">· {meta.desc}</span>
+                      </div>
+                      <span className="font-serif text-xl">{v}</span>
+                    </div>
+                    <div className="h-1.5 bg-surface-alt rounded-sm overflow-hidden">
+                      <div className="h-full transition-all" style={{ width: `${pct}%`, backgroundColor: meta.color }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="lg:col-span-3 bg-white border border-line rounded-sm p-6" data-testid="funnel-card">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <div className="label-eyebrow mb-1">Application Funnel</div>
+                <h3 className="font-serif text-2xl">From inquiry to enrolment</h3>
+              </div>
+              <TrendingUp className="w-5 h-5 text-brand" strokeWidth={1.5} />
+            </div>
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={funnel} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                <XAxis dataKey="label" stroke="#8A857E" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: "#E5E2DC" }} />
+                <YAxis stroke="#8A857E" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <Tooltip
+                  cursor={{ fill: "#F1EFEA" }}
+                  contentStyle={{ background: "#fff", border: "1px solid #E5E2DC", borderRadius: 2, fontSize: 12 }}
+                />
+                <Bar dataKey="count" radius={[2, 2, 0, 0]}>
+                  {funnel.map((_, i) => (
+                    <Cell key={i} fill={i === funnel.length - 1 ? "#E06D53" : "#D4A373"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="mt-10 bg-white border border-line rounded-sm p-6 flex items-start gap-4" data-testid="recovery-cta">
+          <div className="w-10 h-10 rounded-sm bg-brand/10 flex items-center justify-center flex-shrink-0">
+            <Users className="w-5 h-5 text-brand" strokeWidth={1.5} />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-serif text-xl">You have <span className="text-brand">{data.dormant_pipeline} dormant students</span> waiting</h3>
+            <p className="text-ink-700 text-sm mt-1">
+              Open the Students module and use the AI Counsellor to generate WhatsApp re-engagement scripts tailored to each student profile.
+            </p>
+          </div>
+          <a href="/students?segment=cold" className="btn-primary self-center" data-testid="recovery-cta-btn">Recover now →</a>
+        </div>
+      </div>
+    </Layout>
+  );
+}

@@ -1,0 +1,47 @@
+{
+  "summary": "Smoke-tested Destination Re-Routing Engine end-to-end. Backend CRUD for destinations/rules/shortlists works for super_admin and returns 403 for agency owner. Deterministic matching engine returns Canada/IT/Medium -> Ireland with 92% visa, $18,000-$28,000/yr, 2 yr PSW, 4 curated universities and 3 objection scripts; identical on repeated calls. AI drafting (Claude Sonnet 4.5) produced messages with ZERO hallucinated universities (no Oxford/Harvard/MIT/Stanford/Cambridge/Imperial/Toronto/Melbourne/Sydney/McGill/Waterloo/UCL/LSE detected); whatsapp facts_used matched DB exactly (92.0/$18,000-$28,000/yr/4 unis); email started with 'Subject:' (180 words, at upper bound of 120-180); invalid rule_id and cross-tenant student both 404. Timeline correctly logged 'AI re-engagement message drafted (whatsapp/email) for Ireland'. Frontend: super_admin /admin/reroute shows 3 tabs + 5/4/9 rows; counsellor StudentDetail for Rohan Verma shows reroute-panel + reroute-card-Ireland with all 4 curated universities, 92%, $18,000 tuition; WhatsApp and Email draft buttons triggered AI and rendered outputs.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "POST/PUT/DELETE /api/admin/destinations as super_admin (200); 403 for owner",
+    "GET /api/admin/rerouting-rules returns 4 seeded rules including Canada/IT/Medium -> Ireland; 403 for owner",
+    "GET /api/admin/university-shortlists returns 9; ?destination=Ireland&student_field=IT returns the 4 Irish universities; 403 for owner",
+    "GET /api/students/{rohan}/rerouting-recommendations returns matched_profile {Canada,IT,Medium}, match_count=1, Ireland with destination_details (92%, $18,000-$28,000/yr, 2 years (Stamp 1G)), 4 curated unis, 3 objection scripts",
+    "Matching engine is deterministic (byte-identical on repeat call)",
+    "POST /api/students/{rohan}/rerouting-message channel=whatsapp returns facts_used={92.0,$18,000-$28,000/yr,4}; message contains only curated unis (Trinity College Dublin, UCD, DCU); NO forbidden universities present",
+    "channel=email starts with 'Subject:'; 180 words; no forbidden universities",
+    "Timeline logs 'AI re-engagement message drafted (whatsapp/email) for Ireland'",
+    "Invalid rule_id -> 404; cross-tenant student id -> 404",
+    "Super admin sidebar 'Re-Routing Engine' nav present; /admin/reroute renders 3 tabs and all panels (5 destinations, 4 rules, 9 shortlists rows)",
+    "Counsellor StudentDetail for Rohan Verma renders reroute-panel + reroute-card-Ireland with 92%, $18,000, 4 curated unis (Trinity, UCD, DCU, Limerick)",
+    "draft-whatsapp-Ireland button generates whatsapp-output-Ireland (619 chars rendered); draft-email-Ireland generates email-output-Ireland"
+  ],
+  "failed": [
+    {
+      "area": "AI drafting / WhatsApp length",
+      "issue": "WhatsApp draft was 102 words; spec requires <90 words for whatsapp",
+      "evidence": "POST /api/students/{rohan}/rerouting-message channel=whatsapp -> 102 words. Message reads naturally but exceeds 90-word ceiling.",
+      "priority": "MEDIUM"
+    },
+    {
+      "area": "Backend PUT /admin/destinations (schema strictness)",
+      "issue": "Partial-body PUT returns 422; only full-body PUT succeeds",
+      "evidence": "PUT {visa_approval_rate:85} -> 422; PUT with all fields -> 200. If the admin UI sends partial diffs it will break edits.",
+      "priority": "LOW"
+    },
+    {
+      "area": "Frontend empty-state student test",
+      "issue": "Could not verify reroute-panel-empty for a non-matching student in this run; after second navigation the students list rendered 0 student-detail links in this Playwright session (likely SPA quirk). Not a code defect observed, but coverage gap.",
+      "evidence": "page.locator('a[href*=\"/students/\"]').count() returned 0 on second visit to /students.",
+      "priority": "LOW"
+    }
+  ],
+  "action_items": [
+    "Tighten WhatsApp prompt or post-trim to enforce <=90 words (currently ~100-102).",
+    "Make PUT /admin/destinations accept partial payloads (Optional fields) OR ensure frontend always sends full payload on edit.",
+    "Optional: add a second seeded counsellor-visible student with no matching country/field to enable quick empty-state regression."
+  ],
+  "success_rate": {"backend": "95%", "frontend": "95%"},
+  "retest_needed": false,
+  "full_testing_deferred": true,
+  "notes": "Critical hallucination-guard requirement VERIFIED: across whatsapp+email drafts the AI mentioned only Trinity College Dublin, University College Dublin, and Dublin City University (all in the curated shortlist) and zero forbidden universities. Facts (92%, $18,000-$28,000/yr, 4 unis) came verbatim from DB. Matching endpoint contains no AI call and is deterministic."
+}

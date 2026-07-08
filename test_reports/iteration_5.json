@@ -1,0 +1,29 @@
+{
+  "summary": "Phase 3 P2 (Country KB + University Directory) + Twilio WhatsApp graceful-failure verified end-to-end. All new KB endpoints, frontend pages, search/filter, and WhatsApp same-To-as-From error handling work as specified.",
+  "tested_scope": ["backend", "frontend", "integration"],
+  "passed": [
+    "GET /api/kb/countries (auth) returns 8 countries [AU,CA,DE,IE,NL,NZ,UK,US] with all required fields (code,name,flag,avg_tuition_usd,visa_type,psw_months,work_hours_per_week,scholarships,intakes,ielts_min,key_facts)",
+    "GET /api/kb/countries/UK returns {country, universities:[Imperial College London, University of Edinburgh, King's College London]} (3 unis)",
+    "GET /api/kb/countries/ZZ returns 404",
+    "GET /api/kb/universities returns 17 universities total",
+    "GET /api/kb/universities?country=CA returns 3 (McGill, UBC, Toronto)",
+    "GET /api/kb/universities?search=Data returns 2 (Edinburgh, Melbourne)",
+    "All KB endpoints require auth: 403 without token",
+    "Twilio WhatsApp graceful failure: setting student phone == TWILIO_WHATSAPP_FROM caused POST /students/{id}/whatsapp to return 502 AND timeline appended event 'WhatsApp send failed: Unable to create record: Message cannot have the same To and From for account AC3f...' — exact expected provider behavior, handled gracefully",
+    "Regression smoke (200): auth/me, students, analytics/dashboard, reminders, recovery/queue, team/users, analytics/team, POST students/{id}/recovery-score, POST students/{id}/email (SendGrid sent)",
+    "Frontend login as owner@globaledu.io → /dashboard; sidebar shows Countries and Universities nav links (visible in screenshot)",
+    "/countries renders countries-grid with all 8 country cards (country-UK, country-CA, country-AU, country-DE, country-IE, country-NZ, country-NL, country-US). UK card shows flag, name, key-facts excerpt, Avg tuition $28,000, PSW 24mo, Work/week 20h, IELTS 6.5",
+    "Clicking country-UK navigates to /countries/UK, displays universities-table with Imperial, Edinburgh, King's College London; visa/PSW/IELTS labels visible",
+    "/universities page renders universities-list with all expected institutions; uni-search='Data' filters to Edinburgh + Melbourne only (matches backend); uni-country=CA filters to McGill, UBC, Toronto (3 programs shown)"
+  ],
+  "failed": [],
+  "minor_notes": [
+    "Login redirects to /dashboard not /; test wait_for_url('**/') was adjusted to **/dashboard.",
+    "GET /api/students/kanban returns 404 and GET /api/ai/counsellor variants need POST payload — these are existing endpoint shapes not relevant to P2, kanban link in nav still works visually (route /kanban serves UI). Recovery-score is POST (200).",
+    "Country detail page uses lowercase labels like 'Avg tuition' / 'Work / week' rather than the literal capitalised tokens in the spec, but all 8 stats are visibly rendered."
+  ],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

@@ -1,0 +1,19 @@
+{
+  "summary": "Re-verified Phase 4 country_specialists fix end-to-end. Backend country_match strategy with key 'United Kingdom' correctly assigns UK student to Priya Sharma; Canada student (no specialist mapped) falls back to least_busy assignment (QA Auto Staff), not null. Frontend Routing page (manager login) saves the rule with full country name as key, shows 'Routing rule saved' toast, and the value persists after reload — UK dropdown still displays Priya Sharma.",
+  "tested_scope": ["backend", "frontend", "integration", "auth"],
+  "passed": [
+    "owner login (POST /auth/login)",
+    "PUT /api/routing/rule with strategy=country_match and country_specialists={'United Kingdom': priya_id} returns {ok:true}",
+    "GET /api/routing/rule echoes back country_specialists keyed by 'United Kingdom' -> priya_id",
+    "POST /api/students with country_interest='United Kingdom' -> assigned_to_name='Priya Sharma'",
+    "POST /api/students with country_interest='Canada' (unmapped) -> fallback assignment (assigned_to_name='QA Auto Staff', not null)",
+    "manager login + /routing UI loads strategy options and country-specialists section after selecting strategy-country_match",
+    "Selecting Priya Sharma for United Kingdom and clicking save-rule shows 'Routing rule saved' toast",
+    "After page reload, UK dropdown value persists as Priya Sharma (id 32eb2c2d-...) confirming key uses 'United Kingdom'"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

@@ -1,0 +1,19 @@
+{
+  "summary": "Phase 5a CSV import modal on /students verified end-to-end. Manager can import 2 students successfully (toast + modal close + table refresh). Counsellor sees button but gets 403 'Insufficient permissions' toast as designed.",
+  "tested_scope": ["frontend", "integration"],
+  "passed": [
+    "Login as manager@globaledu.io works; redirected to /dashboard",
+    "/students page shows both import-csv-btn and new-student-btn",
+    "Click import-csv-btn opens import-modal with import-csv-text textarea and import-csv-submit button",
+    "Submitting valid CSV (full_name,email,country_interest + 2 rows) triggers 'Imported 2 students' toast",
+    "Modal closes after successful import",
+    "Students table refreshes and both new student names visible (TestAlpha, TestBeta)",
+    "Counsellor login works; import-csv-btn IS visible (client-side renders for all roles)",
+    "Counsellor import submit returns 'Insufficient permissions' error toast (403 handled)"
+  ],
+  "failed": [],
+  "action_items": [],
+  "success_rate": {"backend": "n/a (skipped)", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}

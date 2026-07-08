@@ -1,0 +1,40 @@
+{
+  "summary": "Phase 3 P1 (SendGrid real email + Team/Assignment system) verified end-to-end. All new backend endpoints and frontend flows work correctly. Backend regression endpoints healthy. One low-priority React hydration warning noted on StudentDetail.",
+  "tested_scope": ["backend", "frontend", "auth", "integration"],
+  "passed": [
+    "POST /auth/login for manager/owner/counsellor returns JWT (field 'token')",
+    "GET /team/users (manager) returns 4 users in tenant; password_hash excluded; roles include agency_owner, manager, counsellor",
+    "POST /team/users (manager) creates new staff successfully (id returned, no password_hash); counsellor receives 403",
+    "GET /analytics/team (manager) returns array with Ravi Menon assigned=10 hot=4 enrolled=1 conv=10.0, Priya Sharma assigned=6 hot=1 conv=0.0, Anita/Suresh 0; counsellor receives 403",
+    "GET /students?assigned=me (counsellor) returns 10 students; ?assigned=unassigned (manager) returns 4 students",
+    "PUT /students/{id}/assign with valid user_id assigns (200, assigned_to_name populated); null unassigns (200); random uuid → 404 (cross-tenant guarded)",
+    "POST /students/{id}/email — real SendGrid send returned {status:'sent', to, subject:'QA Test Email'}",
+    "Regression: /analytics/dashboard 200, /recovery/queue 200, /reminders 200, /students/{id}/recovery-score 200, /auth/* working",
+    "Frontend manager login → dashboard → nav-team visible → /team shows team-table; invite-btn visible",
+    "Invite flow: invite-modal opens, fields fill (invite-role is a native SELECT), invite-submit posts and team-table refreshes with new row (count went from 5→6 after invite)",
+    "Counsellor login: nav-team visible (read-only), /students page shows filter-assigned-me chip; clicking narrows to ~9 rows (matches assigned set)",
+    "Counsellor on /team page: team-table renders, invite-btn count = 0 (role-gated correctly)",
+    "StudentDetail assign-select renders as SELECT with current assignee/Unassigned options"
+  ],
+  "failed": [
+    {
+      "area": "frontend (StudentDetail)",
+      "issue": "React warning: <span> cannot be a child of <option> (hydration/validateDOMNesting). Caused by dynamic wrapper inserting <span style=display:contents> inside <option> in assign-select.",
+      "evidence": "Console error during /students/{id} navigation: 'In HTML, <span> cannot be a child of <option>' on StudentDetail.jsx line 224.",
+      "priority": "LOW"
+    },
+    {
+      "area": "frontend (Team page as counsellor)",
+      "issue": "Counsellor visiting /team triggers two 403 console errors (likely /analytics/team fetch). Page still renders team-table, so functional impact is none — but the failed fetch should be guarded or silently handled for counsellor role.",
+      "evidence": "Console: 'Failed to load resource: the server responded with a status of 403' (x2) on /team for counsellor.",
+      "priority": "LOW"
+    }
+  ],
+  "action_items": [
+    "(LOW) Wrap the assign-select option label so dynamic instrumentation doesn't inject <span> inside <option>, or render plain text only.",
+    "(LOW) On /team for counsellor role, skip /analytics/team fetch (or catch 403 silently) to avoid noisy console errors."
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "retest_needed": false,
+  "full_testing_deferred": true
+}
