@@ -6,9 +6,15 @@
 import json as _json
 import re as _re
 
-from emergentintegrations.llm.chat import LlmChat, UserMessage
+import anthropic
 
-from core.config import EMERGENT_LLM_KEY
+from core.config import ANTHROPIC_API_KEY, AI_MODEL, AI_MAX_TOKENS
+
+_client = 
+anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
+
+class UserMessage:    
+    def __init__(self, text): self.text = text
 
 
 # Five AI Counsellor tasks — /students/:id UI drawer
@@ -64,12 +70,16 @@ def build_profile_block(student: dict) -> str:
     )
 
 
-def _new_chat(session_id: str, system_msg: str) -> LlmChat:
-    return LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=session_id,
-        system_message=system_msg,
-    ).with_model("anthropic", "claude-sonnet-4-5-20250929")
+class _Chat:
+    def __init__(self, system_msg): self._system = system_msg
+    async def send_message(self, message):
+        text = message.text if isinstance(message, UserMessage) else str(message)
+        resp = await _client.messages.create(model=AI_MODEL, max_tokens=AI_MAX_TOKENS, system=self._system, messages=[{"role": "user", "content": text}])
+        return "".join(b.text for b in resp.content if getattr(b, "type", None) == "text")
+
+def _new_chat(session_id, system_msg):
+    return _Chat(system_msg)
+    
 
 
 async def run_counsellor_task(session_id: str, task: str, profile_text: str) -> str:
