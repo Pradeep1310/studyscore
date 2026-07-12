@@ -8,7 +8,9 @@ import re as _re
 
 import anthropic
 
-from core.config import ANTHROPIC_API_KEY, AI_MODEL, AI_MAX_TOKENS_client = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
+from core.config import ANTHROPIC_API_KEY, AI_MODEL, AI_MAX_TOKENS
+
+_client = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
 
 class UserMessage:    
     def __init__(self, text): self.text = text
