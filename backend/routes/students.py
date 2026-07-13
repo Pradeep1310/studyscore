@@ -16,7 +16,14 @@ from core.tenancy import (
     log_activity, now_iso, tenant_filter, student_query_filter,
 )
 from models.student import (
-    StudentCreate, StudentUpdate, KanbanMove, AssignRequest, CSVImportRequest,
+    StudentCreate,
+    StudentUpdate,
+    KanbanMove,
+    AssignRequest,
+    CSVImportRequest,
+    compute_is_minor,
+)
+
 )
 from services.dedup import find_duplicate_student, norm_email
 from services.routing import route_one
