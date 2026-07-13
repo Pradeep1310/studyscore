@@ -18,14 +18,14 @@ const STAGES = ["inquiry", "shortlisting", "applying", "offer", "visa", "enrolle
 function NewStudentModal({ open, onClose, onCreated }) {
   const [form, setForm] = useState({
     full_name: "", email: "", phone: "", country_interest: "", course_interest: "",
-    budget_usd: 25000, segment: "warm", stage: "inquiry", notes: "",
+    budget_usd: 25000, segment: "warm", stage: "inquiry", notes: "", date_of_birth: "",
   });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   if (!open) return null;
   const submit = async (e) => {
     e.preventDefault();
     try {
-      const { data } = await api.post("/students", { ...form, budget_usd: Number(form.budget_usd) || null });
+      const { data } = await api.post("/students", { ...form, budget_usd: Number(form.budget_usd) || null, date_of_birth: form.date_of_birth || null, });
       toast.success(`${data.full_name} added`);
       onCreated(data); onClose();
     } catch (err) {
@@ -59,6 +59,7 @@ function NewStudentModal({ open, onClose, onCreated }) {
           <div><label className="text-sm font-medium">Country interest</label><input className="input-flat mt-1" value={form.country_interest} onChange={set("country_interest")} /></div>
           <div><label className="text-sm font-medium">Course interest</label><input className="input-flat mt-1" value={form.course_interest} onChange={set("course_interest")} /></div>
           <div><label className="text-sm font-medium">Budget (USD/yr)</label><input type="number" className="input-flat mt-1" value={form.budget_usd} onChange={set("budget_usd")} /></div>
+          <div><label className="text-sm font-medium">Date of birth</label><input type="date" className="input-flat mt-1" value={form.date_of_birth} onChange={set("date_of_birth")} data-testid="ns-dob" /><p className="text-xs text-ink-500 mt-1">Optional. If under 18, this student is automatically excluded from any ad targeting.</p></div>
           <div>
             <label className="text-sm font-medium">Segment</label>
             <select className="input-flat mt-1" value={form.segment} onChange={set("segment")}>
