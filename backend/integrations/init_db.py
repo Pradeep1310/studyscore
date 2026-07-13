@@ -31,6 +31,7 @@ logger = logging.getLogger("erp.integrations.init_db")
 
 
 async def init_integrations_db(db: Any) -> dict:
+ 
     """Idempotent bootstrap. Returns a summary dict for logging.
 
     Args:
