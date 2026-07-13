@@ -3,10 +3,10 @@ import asyncio
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo import AsyncMongoClient
 
 load_dotenv(Path(__file__).parent / ".env")
-db = AsyncIOMotorClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
+db = AsyncMongoClient(os.environ['MONGO_URL'])[os.environ['DB_NAME']]
 
 
 # Demo phone numbers — counsellor has the WhatsApp-receiving number you can verify on.
