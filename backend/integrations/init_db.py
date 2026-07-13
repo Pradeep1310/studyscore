@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from motor.motor_asyncio import AsyncIOMotorDatabase
+
 import pymongo
 
 from .models import new_google_ads_integration_dict, new_meta_ads_integration_dict
@@ -30,7 +30,7 @@ from .models import new_google_ads_integration_dict, new_meta_ads_integration_di
 logger = logging.getLogger("erp.integrations.init_db")
 
 
-async def init_integrations_db(db: AsyncIOMotorDatabase[Any]) -> dict:
+async def init_integrations_db(db: Any) -> dict:
     """Idempotent bootstrap. Returns a summary dict for logging.
 
     Args:
