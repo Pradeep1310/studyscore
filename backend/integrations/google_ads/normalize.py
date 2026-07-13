@@ -28,6 +28,7 @@ QuarantineReason = Literal[
     "unparseable_phone",     # phone present but does not match India rules
     "unparseable_email",     # email present but malformed
     "consent_missing",       # marketing_consent.granted is false / missing
+    "under_18",              # is_minor is True — absolute block, ignores consent
 ]
 
 
@@ -136,6 +137,30 @@ def normalize_student(student: dict) -> NormalizationResult:
     resync button) inherits the same rule. Consent-missing quarantine
     is a soft-fail: the record is preserved in the job's audit trail.
     """
+from typing import Dict, Any, Optional
+from pydantic import BaseModel
+
+class NormalizationResult(BaseModel):
+    identifiers: Optional[dict] = None
+    quarantine_reason: Optional[str] = None
+
+def evaluate_student_status(student: Dict[str, Any]) -> Optional[NormalizationResult]:
+    """
+    Evaluates a student record for age restrictions and extracts marketing consent.
+    """
+    # Check if the student is a minor
+    if student.get("is_minor") is True:
+        return NormalizationResult(
+            identifiers=None, 
+            quarantine_reason="under_18"
+        )
+    
+    # Extract marketing consent safely from nested dictionary
+    consent = (student.get("marketing_consent") or {}).get("granted", False)
+    
+    # Process further or return based on your pipeline requirements
+    return None
+    
     consent = (student.get("marketing_consent") or {}).get("granted", False)
     if not consent:
         return NormalizationResult(identifiers=None, quarantine_reason="consent_missing")
