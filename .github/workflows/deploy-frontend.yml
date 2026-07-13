@@ -38,6 +38,7 @@ jobs:
         run: yarn build
         env:
           REACT_APP_BACKEND_URL: https://studyscore-api.onrender.com
+          CI: false
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
