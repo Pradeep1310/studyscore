@@ -28,7 +28,7 @@ from typing import Optional
 from urllib.parse import urlencode
 
 import httpx
-from motor.motor_asyncio import AsyncIOMotorDatabase
+
 
 logger = logging.getLogger("erp.integrations.meta_ads.oauth")
 
@@ -96,8 +96,7 @@ def _b64url_decode(s: str) -> bytes:
     padding = "=" * (-len(s) % 4)
     return base64.urlsafe_b64decode(s + padding)
 
-
-async def sign_state(db: AsyncIOMotorDatabase, tenant_id: str, user_id: str) -> str:
+async def sign_state(db, tenant_id: str, user_id: str) -> str:
     """Insert a single-use nonce doc and return the HMAC-signed state string."""
     nonce = secrets.token_urlsafe(24)
 
@@ -122,7 +121,7 @@ async def sign_state(db: AsyncIOMotorDatabase, tenant_id: str, user_id: str) -> 
     return f"{_b64url_encode(payload_json)}.{_b64url_encode(sig)}"
 
 
-async def verify_and_consume_state(db: AsyncIOMotorDatabase, state: Optional[str]) -> StateContext:
+async def verify_and_consume_state(db, state: Optional[str]) -> StateContext:
     """Verify signature + expiry + atomically flip used→true. Raise on any failure."""
     if not state or "." not in state:
         raise ValueError("Invalid state")
