@@ -69,17 +69,6 @@ async def startup_bootstrap():
     except Exception:
         logger.exception("integrations bootstrap failed (non-fatal at startup)")
 
-    try:
-        start_worker(db)
-        logger.info("google_ads background worker started")
-    except Exception:
-        logger.exception("google_ads worker failed to start (non-fatal)")
-
-    try:
-        start_meta_worker(db)
-        logger.info("meta_ads background worker started")
-    except Exception:
-        logger.exception("meta_ads worker failed to start (non-fatal)")
 
 
 @app.on_event("shutdown")
