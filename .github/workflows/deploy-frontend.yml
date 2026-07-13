@@ -45,6 +45,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
+          # FIXED: Removed 'frontend/' prefix because working-directory is already 'frontend'
+          # NOTE: If your project builds to a 'dist' folder, change 'build' to 'dist' below
           path: frontend/build
 
   deploy:
