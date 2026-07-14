@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../lib/api";
 import { useAuth } from "../lib/auth";
 import Layout from "../components/Layout";
-import {
-  TrendingUp,
-  Users,
-  Flame,
-  DollarSign,
-  Sparkles,
-} from "lucide-react";
+import { TrendingUp, Users, Flame, Sparkles } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -20,26 +14,10 @@ import {
 } from "recharts";
 
 const SEGMENT_META = {
-  hot: {
-    label: "Hot",
-    color: "#E06D53",
-    desc: "Engaged & ready",
-  },
-  warm: {
-    label: "Warm",
-    color: "#E89B5F",
-    desc: "Active conversation",
-  },
-  cold: {
-    label: "Cold",
-    color: "#7D9B8E",
-    desc: "Dormant — needs revival",
-  },
-  lost: {
-    label: "Lost",
-    color: "#A39F99",
-    desc: "Disengaged",
-  },
+  hot: { label: "Hot", color: "#E06D53", desc: "Engaged & ready" },
+  warm: { label: "Warm", color: "#E89B5F", desc: "Active conversation" },
+  cold: { label: "Cold", color: "#7D9B8E", desc: "Dormant — needs revival" },
+  lost: { label: "Lost", color: "#A39F99", desc: "Disengaged" },
 };
 
 const STAGE_LABEL = {
@@ -50,6 +28,23 @@ const STAGE_LABEL = {
   visa: "Visa",
   enrolled: "Enrolled",
 };
+
+function useIsNarrowScreen() {
+  const [isNarrow, setIsNarrow] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const handler = (e) => setIsNarrow(e.matches);
+
+    mq.addEventListener("change", handler);
+
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  return isNarrow;
+}
 
 function Metric({ label, value, sub, accent = "#E06D53", testid }) {
   return (
@@ -72,6 +67,100 @@ function Metric({ label, value, sub, accent = "#E06D53", testid }) {
 
       {sub && <div className="text-sm text-ink-500 mt-3">{sub}</div>}
     </div>
+  );
+}
+
+function FunnelChart({ funnel }) {
+  const isNarrow = useIsNarrowScreen();
+
+  if (isNarrow) {
+    return (
+      <ResponsiveContainer width="100%" height={Math.max(240, funnel.length * 44)}>
+        <BarChart
+          data={funnel}
+          layout="vertical"
+          margin={{ top: 10, right: 20, left: 10, bottom: 10 }}
+        >
+          <XAxis type="number" hide />
+
+          <YAxis
+            type="category"
+            dataKey="label"
+            stroke="#8A857E"
+            tick={{ fontSize: 12 }}
+            tickLine={false}
+            axisLine={false}
+            width={90}
+          />
+
+          <Tooltip
+            cursor={{ fill: "#F1EFEA" }}
+            contentStyle={{
+              background: "#fff",
+              border: "1px solid #E5E2DC",
+              borderRadius: 2,
+              fontSize: 12,
+            }}
+          />
+
+          <Bar dataKey="count" radius={[0, 2, 2, 0]}>
+            {funnel.map((_, i) => (
+              <Cell
+                key={i}
+                fill={i === funnel.length - 1 ? "#E06D53" : "#D4A373"}
+              />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    );
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart
+        data={funnel}
+        margin={{ top: 10, right: 10, left: -10, bottom: 30 }}
+      >
+        <XAxis
+          dataKey="label"
+          stroke="#8A857E"
+          tick={{ fontSize: 11 }}
+          tickLine={false}
+          axisLine={{ stroke: "#E5E2DC" }}
+          interval={0}
+          angle={-35}
+          textAnchor="end"
+          height={50}
+        />
+
+        <YAxis
+          stroke="#8A857E"
+          tick={{ fontSize: 11 }}
+          tickLine={false}
+          axisLine={false}
+        />
+
+        <Tooltip
+          cursor={{ fill: "#F1EFEA" }}
+          contentStyle={{
+            background: "#fff",
+            border: "1px solid #E5E2DC",
+            borderRadius: 2,
+            fontSize: 12,
+          }}
+        />
+
+        <Bar dataKey="count" radius={[2, 2, 0, 0]}>
+          {funnel.map((_, i) => (
+            <Cell
+              key={i}
+              fill={i === funnel.length - 1 ? "#E06D53" : "#D4A373"}
+            />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 
@@ -240,50 +329,7 @@ export default function Dashboard() {
               <TrendingUp className="w-5 h-5 text-brand" strokeWidth={1.5} />
             </div>
 
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={funnel}
-                margin={{ top: 10, right: 10, left: -10, bottom: 30 }}
-              >
-                <XAxis
-                  dataKey="label"
-                  stroke="#8A857E"
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={{ stroke: "#E5E2DC" }}
-                  interval={0}
-                  angle={-35}
-                  textAnchor="end"
-                  height={50}
-                />
-
-                <YAxis
-                  stroke="#8A857E"
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-
-                <Tooltip
-                  cursor={{ fill: "#F1EFEA" }}
-                  contentStyle={{
-                    background: "#fff",
-                    border: "1px solid #E5E2DC",
-                    borderRadius: 2,
-                    fontSize: 12,
-                  }}
-                />
-
-                <Bar dataKey="count" radius={[2, 2, 0, 0]}>
-                  {funnel.map((_, i) => (
-                    <Cell
-                      key={i}
-                      fill={i === funnel.length - 1 ? "#E06D53" : "#D4A373"}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <FunnelChart funnel={funnel} />
           </div>
         </div>
 
