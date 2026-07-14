@@ -61,7 +61,7 @@ export default function Kanban() {
 
   return (
     <Layout>
-      <div className="px-10 py-10">
+      <div className="px-4 sm:px-10 py-10">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Pipeline · Board</div>
