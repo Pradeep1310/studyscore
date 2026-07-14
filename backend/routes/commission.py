@@ -222,3 +222,5 @@ async def list_rate_cards(
 
     cards = await db.rate_cards.find(q, {"_id": 0}).sort("effective_from", -1).to_list(1000)
     return cards
+
+
