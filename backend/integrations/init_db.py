@@ -163,6 +163,31 @@ async def init_integrations_db(db: Any) -> dict:
         "tenant_recent_runs (tenant_id, ran_at desc)",
     ]
 
+ # ------------------------------------------------------------------
+# 5d. partners — payer entities for the Commission Case Platform
+# ------------------------------------------------------------------
+await db.partners.create_index(
+    [
+        ("tenant_id", pymongo.ASCENDING),
+        ("name_normalized", pymongo.ASCENDING),
+    ],
+    name="uniq_tenant_partner_name",
+    unique=True,
+)
+
+await db.partners.create_index(
+    [
+        ("tenant_id", pymongo.ASCENDING),
+        ("type", pymongo.ASCENDING),
+    ],
+    name="tenant_type_filter",
+)
+
+summary["partners_indexes"] = [
+    "uniq_tenant_partner_name (unique compound)",
+    "tenant_type_filter",
+]
+
     # ------------------------------------------------------------------
     # 6. tenants.slug — unique kebab-case identifier used by public webhooks
     # ------------------------------------------------------------------
@@ -206,3 +231,6 @@ async def init_integrations_db(db: Any) -> dict:
 
     logger.info("Integrations DB bootstrap complete: %s", summary)
     return summary
+
+
+
