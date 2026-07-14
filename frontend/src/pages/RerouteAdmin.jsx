@@ -230,7 +230,7 @@ function RulesPanel() {
       {editing && (
         <div className="bg-white border border-line rounded-sm p-6 mb-5" data-testid="rule-editor">
           <h3 className="font-serif text-2xl mb-4">{editing.id ? "Edit" : "New"} re-routing rule</h3>
-          <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Original destination</label>
               <input className="input-flat mt-1" value={editing.original_destination} onChange={(e) => setEditing({ ...editing, original_destination: e.target.value })} placeholder="Canada" data-testid="rule-original" /></div>
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Student field</label>
@@ -256,7 +256,7 @@ function RulesPanel() {
             </div>
             <div className="space-y-3">
               {editing.objection_scripts.map((s, i) => (
-                <div key={i} className="grid grid-cols-2 gap-2">
+                <div key={i} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input className="input-flat" value={s.objection} onChange={(e) => updateScript(i, "objection", e.target.value)} placeholder="Objection" />
                   <input className="input-flat" value={s.response} onChange={(e) => updateScript(i, "response", e.target.value)} placeholder="Counsellor response" />
                 </div>
