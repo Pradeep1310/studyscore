@@ -188,6 +188,25 @@ summary["partners_indexes"] = [
     "tenant_type_filter",
 ]
 
+
+# ------------------------------------------------------------------
+# 5f. rate_cards — institution x program_level x intake, partner-scoped
+# ------------------------------------------------------------------
+await db.rate_cards.create_index(
+    [
+        ("tenant_id", pymongo.ASCENDING),
+        ("partner_id", pymongo.ASCENDING),
+        ("university_id", pymongo.ASCENDING),
+        ("program_level", pymongo.ASCENDING),
+        ("intake", pymongo.ASCENDING),
+    ],
+    name="rate_resolution_key",
+)
+
+summary["rate_cards_indexes"] = [
+    "rate_resolution_key (compound, non-sparse)",
+]
+
     # ------------------------------------------------------------------
     # 6. tenants.slug — unique kebab-case identifier used by public webhooks
     # ------------------------------------------------------------------
