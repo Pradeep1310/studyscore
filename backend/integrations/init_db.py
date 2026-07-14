@@ -274,7 +274,6 @@ async def init_integrations_db(db: Any) -> dict:
             ]
         },
 
-    )
         {
             "_id": 0,
             "id": 1,
