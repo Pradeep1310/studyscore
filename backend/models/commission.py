@@ -28,7 +28,9 @@ class PartnerCreate(BaseModel):
 
 class PartnerUpdate(BaseModel):
     name: Optional[str] = None
-    type: Optional[Literal["aggregator", "master_agent", "pathway", "institution_direct"]] = None
+    type: Optional[
+        Literal["aggregator", "master_agent", "pathway", "institution_direct"]
+    ] = None
     university_ref: Optional[str] = None
     contacts: Optional[list[ContactCreate]] = None
     default_payment_terms: Optional[PaymentTermsCreate] = None
@@ -95,5 +97,5 @@ DisruptionEventType = Literal[
 class DisruptionEventRequest(BaseModel):
     event_type: DisruptionEventType
     note: Optional[str] = None
-    new_intake: Optional[str] = None            # deferral only
-    new_fee_base_amount: Optional[float] = None  # scholarship_or_discount / partial_fee_payment only
+    new_intake: Optional[str] = None
+    new_fee_base_amount: Optional[float] = None
