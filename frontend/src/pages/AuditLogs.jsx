@@ -116,7 +116,7 @@ export default function AuditLogs() {
         </div>
 
         {/* Table */}
-        <div className="bg-white border border-line rounded-sm overflow-hidden">
+        <div className="bg-white border border-line rounded-sm overflow-x-auto">
           <table className="w-full text-sm" data-testid="audit-log-table">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-[10px] uppercase tracking-[0.12em] text-ink-500">
