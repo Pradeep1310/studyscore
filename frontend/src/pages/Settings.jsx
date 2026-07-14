@@ -495,7 +495,7 @@ const JOB_STATUS_STYLES = {
 
 function JobsTable({ jobs }) {
   return (
-    <div className="border border-line rounded-sm overflow-hidden" data-testid="google-jobs-table">
+    <div className="border border-line rounded-sm overflow-x-auto" data-testid="google-jobs-table">
       <table className="w-full text-xs">
         <thead>
           <tr className="bg-surface-alt/60 text-left text-[10px] uppercase tracking-[0.12em] text-ink-500">
