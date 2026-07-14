@@ -272,7 +272,7 @@ function GoogleAdsCard({ backendUrl }) {
         {/* State: connected → summary dashboard */}
         {status === "connected" && (
           <div data-testid="google-state-connected" className="space-y-5">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <SummaryStat label="Account" value={ga.connected_email || "—"} testid="stat-email" />
               <SummaryStat label="Customer ID" value={formatCustomerId(ga.google_customer_id)} testid="stat-customer-id" />
               <SummaryStat label="Audience list" value={ga.user_list_id || "—"} testid="stat-list-id" />
@@ -736,7 +736,7 @@ function MetaAdsCard() {
 
         {status === "connected" && (
           <div data-testid="meta-state-connected" className="space-y-5">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               <SummaryStat label="Account" value={ma.connected_email || "—"} testid="meta-stat-email" />
               <SummaryStat label="Ad account" value={ma.ad_account_id ? `act_${ma.ad_account_id}` : "—"} testid="meta-stat-account" />
               <SummaryStat label="Custom audience" value={ma.custom_audience_id || "—"} testid="meta-stat-audience" />
