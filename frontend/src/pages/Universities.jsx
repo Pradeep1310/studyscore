@@ -42,7 +42,7 @@ export default function Universities() {
           <span className="text-sm text-ink-500 ml-auto">{list.length} programs</span>
         </div>
 
-        <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="universities-list">
+        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="universities-list">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
