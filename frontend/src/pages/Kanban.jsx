@@ -62,13 +62,13 @@ export default function Kanban() {
   return (
     <Layout>
       <div className="px-10 py-10">
-        <div className="flex items-end justify-between mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Pipeline · Board</div>
-            <h1 className="font-serif text-5xl font-light">Kanban</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-light">Kanban</h1>
             <p className="text-ink-700 mt-2">Drag students to update their {dimension}.</p>
           </div>
-          <div className="flex items-center border border-line rounded-sm overflow-hidden">
+          <div className="flex items-center border border-line rounded-sm overflow-hidden self-start sm:self-auto">
             <button
               onClick={() => setDimension("segment")}
               data-testid="kanban-toggle-segment"
