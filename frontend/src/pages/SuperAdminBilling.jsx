@@ -106,10 +106,10 @@ export default function SuperAdminBilling() {
   return (
     <Layout>
       <div className="px-10 py-10 max-w-7xl">
-        <div className="flex items-start justify-between gap-3 mb-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Platform · Super Admin</div>
-            <h1 className="font-serif text-5xl font-light mb-2">Revenue &amp; billing</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-light mb-2">Revenue &amp; billing</h1>
             <p className="text-ink-700 max-w-2xl">
               MRR, subscriber counts, and per-tenant billing status. Data reflects the latest Stripe webhook — use <em>Reconcile from Stripe</em> if you suspect drift.
             </p>
@@ -118,7 +118,7 @@ export default function SuperAdminBilling() {
             onClick={syncFromStripe}
             disabled={syncing}
             data-testid="reconcile-stripe-btn"
-            className="btn-secondary flex items-center gap-2 flex-shrink-0"
+            className="btn-secondary flex items-center gap-2 flex-shrink-0 self-start"
           >
             {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" strokeWidth={1.5} />}
             Reconcile from Stripe
