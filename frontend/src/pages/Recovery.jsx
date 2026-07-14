@@ -81,7 +81,7 @@ export default function Recovery() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-2">
           <div>
             <div className="label-eyebrow mb-3">Pipeline · Recovery</div>
