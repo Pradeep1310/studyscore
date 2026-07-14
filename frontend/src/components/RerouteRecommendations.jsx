@@ -178,7 +178,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
                 {isOpen && (
                   <div className="px-5 py-5 border-t border-line bg-canvas/40 space-y-5">
                     {d ? (
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                         <div><div className="text-[10px] uppercase tracking-wide text-ink-500">Visa approval</div><div className="font-serif text-xl">{d.visa_approval_rate}%</div></div>
                         <div><div className="text-[10px] uppercase tracking-wide text-ink-500">Tuition</div><div className="text-sm font-medium">{d.tuition_range}</div></div>
                         <div><div className="text-[10px] uppercase tracking-wide text-ink-500">PSW</div><div className="text-sm font-medium">{d.post_study_work}</div></div>
