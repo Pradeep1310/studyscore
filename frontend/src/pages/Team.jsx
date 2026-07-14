@@ -76,7 +76,7 @@ export default function Team() {
 
   return (
     <Layout>
-      "px-10 py-10 max-w-7xl">
+      "px-4 sm:px-10 py-10 max-w-7xl">
         "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Operations · Team</div>
