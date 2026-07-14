@@ -15,7 +15,7 @@ export default function Countries() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Knowledge Base</div>
         <h1 className="font-serif text-5xl font-light">Destination countries</h1>
         <p className="text-ink-700 mt-2 mb-8">Visa, tuition, work rights and scholarships at a glance.</p>
