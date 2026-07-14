@@ -149,7 +149,7 @@ export default function Recovery() {
           {BUCKETS.map((b) => {
             const items = queue.buckets[b.key] || [];
             return (
-              <div key={b.key} className="bg-white border border-line rounded-sm overflow-hidden" data-testid={`bucket-${b.key}`}>
+              <div key={b.key} className="bg-white border border-line rounded-sm overflow-x-auto" data-testid={`bucket-${b.key}`}>
                 <div className="px-5 py-3 border-b border-line flex items-center justify-between" style={{ background: `${b.color}15` }}>
                   <div className="flex items-center gap-2">
                     <Flame className="w-4 h-4" strokeWidth={1.5} style={{ color: b.color }} />
