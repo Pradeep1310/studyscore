@@ -15,7 +15,7 @@ export default function CountryDetail() {
 
   return (
     <Layout>
-      <div className="px-10 py-8 max-w-7xl">
+      <div className="px-4 sm:px-10 py-8 max-w-7xl">
         <button onClick={() => nav("/countries")} className="text-sm text-ink-500 hover:text-ink-900 flex items-center gap-1.5 mb-6">
           <ArrowLeft className="w-4 h-4" /> All countries
         </button>
