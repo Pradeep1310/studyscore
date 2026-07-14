@@ -28,7 +28,7 @@ export default function SuperAdmin() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Platform · Super Admin</div>
         <h1 className="font-serif text-5xl font-light mb-2">All agencies</h1>
         <p className="text-ink-700 mb-8">Manage tenants, plans, and platform-wide metrics.</p>
