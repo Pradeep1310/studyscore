@@ -226,7 +226,7 @@ export default function SuperAdminBilling() {
             </div>
 
             {/* --- Per-tenant billing table --- */}
-            <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="tenants-billing-table">
+            <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="tenants-billing-table">
               <div className="flex items-center justify-between px-6 py-4 border-b border-line gap-3">
                 <h3 className="font-serif text-2xl">Tenant billing status</h3>
                 <div className="flex items-center gap-2">
