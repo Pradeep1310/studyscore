@@ -927,7 +927,7 @@ export default function Settings() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl" data-testid="settings-integrations-page">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl" data-testid="settings-integrations-page">
         <div className="label-eyebrow mb-3">Settings</div>
         <h1 className="font-serif text-5xl font-light mb-2">Integrations</h1>
         <p className="text-ink-700 mb-8 max-w-2xl">
