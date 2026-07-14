@@ -112,7 +112,7 @@ export default function Billing() {
 
   return (
     <Layout>
-      <div className="space-y-8">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl space-y-8">
         <div>
           <div className="label-eyebrow mb-2">Settings · Billing</div>
           <h1 className="font-serif text-4xl sm:text-5xl">Plans &amp; billing</h1>
