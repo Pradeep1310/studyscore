@@ -45,7 +45,7 @@ export default function Routing() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-4xl">
+      <div className="px-4 sm:px-10 py-10 max-w-4xl">
         <div className="label-eyebrow mb-3">Operations · Automation</div>
         <h1 className="font-serif text-5xl font-light">Lead routing</h1>
         <p className="text-ink-700 mt-2 mb-8">Automatically distribute new students to your counsellors.</p>
