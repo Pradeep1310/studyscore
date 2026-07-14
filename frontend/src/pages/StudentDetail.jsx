@@ -215,7 +215,7 @@ export default function StudentDetail() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-5 mt-7 border-t border-line pt-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-7 border-t border-line pt-5">
                 <div>
                   <div className="text-[11px] uppercase tracking-[0.15em] text-ink-500 mb-1">Country interest</div>
                   <div className="font-medium">{student.country_interest || "—"}</div>
@@ -241,7 +241,7 @@ export default function StudentDetail() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3 mt-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
                 <div>
                   <label className="text-[11px] uppercase tracking-[0.15em] text-ink-500">Segment</label>
                   <select className="input-flat mt-1" value={student.segment} onChange={(e) => updateField({ segment: e.target.value })} data-testid="seg-select">
