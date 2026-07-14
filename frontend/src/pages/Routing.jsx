@@ -70,7 +70,7 @@ export default function Routing() {
             <h3 className="font-serif text-2xl mb-4">Country specialists</h3>
             <div className="space-y-2">
               {countries.map((c) => (
-                <div key={c.code} className="grid grid-cols-2 gap-3 items-center">
+                <div key={c.code} className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                   <span className="text-sm">{c.flag} {c.name}</span>
                   <select className="input-flat" value={(rule.country_specialists || {})[c.name] || ""}
                     onChange={(e) => setRule({ ...rule, country_specialists: { ...(rule.country_specialists || {}), [c.name]: e.target.value || undefined } })}>
