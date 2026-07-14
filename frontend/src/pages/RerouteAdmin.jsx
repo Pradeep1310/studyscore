@@ -480,7 +480,7 @@ export default function RerouteAdmin() {
   const [tab, setTab] = useState("destinations");
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Platform · Re-Routing Engine</div>
         <h1 className="font-serif text-5xl font-light mb-2">Destination intelligence</h1>
         <p className="text-ink-700 mb-7 max-w-2xl">
