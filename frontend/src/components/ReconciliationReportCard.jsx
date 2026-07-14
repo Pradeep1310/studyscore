@@ -119,7 +119,7 @@ export default function ReconciliationReportCard() {
 
       {/* -------- MIDDLE SECTION: last 3 runs -------- */}
       <div
-        className="border border-line rounded-sm overflow-hidden"
+        className="border border-line rounded-sm overflow-x-auto"
         data-testid="recon-runs-table"
       >
         <table className="w-full text-sm">
