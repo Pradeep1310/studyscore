@@ -273,13 +273,13 @@ async def init_integrations_db(db: Any) -> dict:
                 {"slug": None},
             ]
         },
-    )
+        )
         {
             "_id": 0,
             "id": 1,
             "name": 1,
         },
-
+        )
     used: set[str] = set()
 
     async for existing in db.tenants.find(
