@@ -36,20 +36,29 @@ async def init_integrations_db(db: Any) -> dict:
     summary["tenants_meta_backfilled"] = meta_result.modified_count
 
     await db.integration_credentials.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("provider", pymongo.ASCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("provider", pymongo.ASCENDING),
+        ],
         name="uniq_tenant_provider",
         unique=True,
     )
     summary["integration_credentials_indexes"] = [
-        "uniq_tenant_provider (unique compound)"
+        "uniq_tenant_provider (unique compound)",
     ]
 
     await db.audience_sync_jobs.create_index(
-        [("status", pymongo.ASCENDING), ("next_attempt_at", pymongo.ASCENDING)],
+        [
+            ("status", pymongo.ASCENDING),
+            ("next_attempt_at", pymongo.ASCENDING),
+        ],
         name="worker_claim",
     )
     await db.audience_sync_jobs.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("created_at", pymongo.DESCENDING),
+        ],
         name="tenant_recent",
     )
     await db.audience_sync_jobs.create_index(
@@ -64,14 +73,19 @@ async def init_integrations_db(db: Any) -> dict:
     ]
 
     await db.oauth_states.create_index(
-        [("nonce", pymongo.ASCENDING)], name="uniq_nonce", unique=True
+        [("nonce", pymongo.ASCENDING)],
+        name="uniq_nonce",
+        unique=True,
     )
     await db.oauth_states.create_index(
         [("created_at", pymongo.ASCENDING)],
         name="ttl_created_at",
         expireAfterSeconds=600,
     )
-    summary["oauth_states_indexes"] = ["uniq_nonce", "ttl_created_at"]
+    summary["oauth_states_indexes"] = [
+        "uniq_nonce",
+        "ttl_created_at",
+    ]
 
     await db.sync_buffer.create_index(
         [
@@ -83,36 +97,63 @@ async def init_integrations_db(db: Any) -> dict:
         unique=True,
     )
     await db.sync_buffer.create_index(
-        [("created_at", pymongo.ASCENDING)], name="flush_scan"
+        [("created_at", pymongo.ASCENDING)],
+        name="flush_scan",
     )
-    summary["sync_buffer_indexes"] = ["uniq_tenant_provider_op", "flush_scan"]
+    summary["sync_buffer_indexes"] = [
+        "uniq_tenant_provider_op",
+        "flush_scan",
+    ]
 
     await db.activity_logs.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("at", pymongo.DESCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("at", pymongo.DESCENDING),
+        ],
         name="tenant_recent",
     )
     await db.activity_logs.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("action", pymongo.ASCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("action", pymongo.ASCENDING),
+        ],
         name="tenant_action",
     )
-    summary["activity_logs_indexes"] = ["tenant_recent", "tenant_action"]
+    summary["activity_logs_indexes"] = [
+        "tenant_recent",
+        "tenant_action",
+    ]
 
     await db.reconciliation_runs.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("ran_at", pymongo.DESCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("ran_at", pymongo.DESCENDING),
+        ],
         name="tenant_recent_runs",
     )
-    summary["reconciliation_runs_indexes"] = ["tenant_recent_runs"]
+    summary["reconciliation_runs_indexes"] = [
+        "tenant_recent_runs",
+    ]
 
     await db.partners.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("name_normalized", pymongo.ASCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("name_normalized", pymongo.ASCENDING),
+        ],
         name="uniq_tenant_partner_name",
         unique=True,
     )
     await db.partners.create_index(
-        [("tenant_id", pymongo.ASCENDING), ("type", pymongo.ASCENDING)],
+        [
+            ("tenant_id", pymongo.ASCENDING),
+            ("type", pymongo.ASCENDING),
+        ],
         name="tenant_type_filter",
     )
-    summary["partners_indexes"] = ["uniq_tenant_partner_name", "tenant_type_filter"]
+    summary["partners_indexes"] = [
+        "uniq_tenant_partner_name",
+        "tenant_type_filter",
+    ]
 
     await db.rate_cards.create_index(
         [
@@ -124,7 +165,9 @@ async def init_integrations_db(db: Any) -> dict:
         ],
         name="rate_resolution_key",
     )
-    summary["rate_cards_indexes"] = ["rate_resolution_key"]
+    summary["rate_cards_indexes"] = [
+        "rate_resolution_key",
+    ]
 
     await db.commission_cases.create_index(
         [
@@ -164,34 +207,64 @@ async def init_integrations_db(db: Any) -> dict:
         slug = slug_rx.sub("-", (name or "").lower()).strip("-")
         return slug or "agency"
 
-    slug_filter = {"$or": [{"slug": {"$exists": False}}, {"slug": None}]}
-    slug_projection = {"_id": 0, "id": 1, "name": 1}
+    slug_filter = {
+        "$or": [
+            {"slug": {"$exists": False}},
+            {"slug": None},
+        ]
+    }
+    slug_projection = {
+        "_id": 0,
+        "id": 1,
+        "name": 1,
+    }
+
     tenants_needing_slug = db.tenants.find(slug_filter, slug_projection)
 
     used_filter = {"slug": {"$exists": True}}
-    used_projection = {"_id": 0, "slug": 1}
+    used_projection = {
+        "_id": 0,
+        "slug": 1,
+    }
+
     used: set[str] = set()
+
     async for existing in db.tenants.find(used_filter, used_projection):
         if existing.get("slug"):
             used.add(existing["slug"])
 
     slug_backfill = 0
+
     async for tenant in tenants_needing_slug:
         base = await kebab(tenant["name"])
         slug = base
         suffix = 2
+
         while slug in used:
             slug = f"{base}-{suffix}"
             suffix += 1
+
         used.add(slug)
-        await db.tenants.update_one({"id": tenant["id"]}, {"$set": {"slug": slug}})
+
+        await db.tenants.update_one(
+            {"id": tenant["id"]},
+            {"$set": {"slug": slug}},
+        )
+
         slug_backfill += 1
+
     summary["tenants_slug_backfilled"] = slug_backfill
 
     await db.tenants.create_index(
-        [("slug", pymongo.ASCENDING)], name="uniq_slug", unique=True, sparse=True
+        [("slug", pymongo.ASCENDING)],
+        name="uniq_slug",
+        unique=True,
+        sparse=True,
     )
-    summary["tenants_indexes"] = ["uniq_slug (unique, sparse)"]
+    summary["tenants_indexes"] = [
+        "uniq_slug (unique, sparse)",
+    ]
 
     logger.info("Integrations DB bootstrap complete: %s", summary)
+
     return summary
