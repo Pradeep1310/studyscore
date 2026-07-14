@@ -82,12 +82,12 @@ export default function Recovery() {
   return (
     <Layout>
       <div className="px-10 py-10 max-w-7xl">
-        <div className="flex items-end justify-between mb-2">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-2">
           <div>
             <div className="label-eyebrow mb-3">Pipeline · Recovery</div>
-            <h1 className="font-serif text-5xl font-light">Recovery Queue</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-light">Recovery Queue</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={syncBacklog}
               disabled={syncing || queue.total === 0}
