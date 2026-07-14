@@ -89,14 +89,14 @@ export default function Kanban() {
         {loading ? (
           <div className="text-ink-500">Loading…</div>
         ) : (
-          <div className={`grid gap-4 ${dimension === "segment" ? "grid-cols-1 md:grid-cols-2 lg:grid-cols-4" : "grid-cols-2 md:grid-cols-3 lg:grid-cols-6"}`}>
-            {grouped.map((col) => (
-              <div
-                key={col.key}
-                data-testid={`kanban-col-${col.key}`}
-                className="bg-white border border-line rounded-sm min-h-[400px] flex flex-col"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => onDrop(col.key, e)}
+          <div className="flex gap-4 overflow-x-auto pb-4">
+  {grouped.map((col) => (
+    <div
+      key={col.key}
+      data-testid={`kanban-col-${col.key}`}
+      className="bg-white border border-line rounded-sm min-h-[400px] flex flex-col w-72 flex-shrink-0"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => onDrop(col.key, e)}
               >
                 <div className="px-4 py-3 border-b border-line flex items-center justify-between" style={{ background: col.tint }}>
                   <div className="text-[11px] uppercase tracking-[0.15em] font-semibold" style={{ color: col.text }}>{col.label}</div>
