@@ -105,7 +105,7 @@ export default function SuperAdminBilling() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Platform · Super Admin</div>
