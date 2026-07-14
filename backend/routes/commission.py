@@ -223,4 +223,431 @@ async def list_rate_cards(
     cards = await db.rate_cards.find(q, {"_id": 0}).sort("effective_from", -1).to_list(1000)
     return cards
 
+@router.post("/commission/rate-cards")
+async def create_rate_card(
+    payload: RateCardCreate,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    now = now_iso()
+    effective_from = payload.effective_from or now
 
+    key_filter = {
+        "tenant_id": user["tenant_id"],
+        "partner_id": payload.partner_id,
+        "university_id": payload.university_id,
+        "program_level": payload.program_level,
+        "intake": payload.intake,
+        "$or": [{"effective_to": None}, {"effective_to": {"$gt": effective_from}}],
+    }
+
+    await db.rate_cards.update_many(
+        key_filter,
+        {"$set": {"effective_to": effective_from, "updated_at": now}},
+    )
+
+    doc = {
+        "id": str(uuid.uuid4()),
+        "tenant_id": user["tenant_id"],
+        "partner_id": payload.partner_id,
+        "university_id": payload.university_id,
+        "university_name": payload.university_name,
+        "program_level": payload.program_level,
+        "intake": payload.intake,
+        "rate_type": payload.rate_type,
+        "rate_value": payload.rate_value,
+        "currency": payload.currency,
+        "effective_from": effective_from,
+        "effective_to": payload.effective_to,
+        "created_at": now,
+        "updated_at": now,
+        "created_by": user["id"],
+    }
+
+    await db.rate_cards.insert_one(doc)
+    doc.pop("_id", None)
+
+    return doc
+
+
+@router.get("/commission/rate-cards/{rate_card_id}")
+async def get_rate_card(
+    rate_card_id: str,
+    user: dict = Depends(get_current_user),
+):
+    rc = await db.rate_cards.find_one(
+        {"id": rate_card_id, "tenant_id": user["tenant_id"]},
+        {"_id": 0},
+    )
+
+    if not rc:
+        raise HTTPException(404, "Rate card not found")
+
+    return rc
+
+
+@router.put("/commission/rate-cards/{rate_card_id}")
+async def update_rate_card(
+    rate_card_id: str,
+    payload: RateCardUpdate,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    q = {"id": rate_card_id, "tenant_id": user["tenant_id"]}
+
+    existing = await db.rate_cards.find_one(q, {"_id": 0})
+
+    if not existing:
+        raise HTTPException(404, "Rate card not found")
+
+    updates = {
+        k: v
+        for k, v in payload.model_dump(exclude_unset=True).items()
+        if v is not None
+    }
+    updates["updated_at"] = now_iso()
+
+    await db.rate_cards.update_one(q, {"$set": updates})
+
+    return await db.rate_cards.find_one(q, {"_id": 0})
+
+
+async def resolve_rate_card(
+    tenant_id: str,
+    partner_id: Optional[str],
+    university_id: str,
+    program_level: str,
+    intake: Optional[str],
+    as_of: Optional[str] = None,
+) -> Optional[dict]:
+    as_of = as_of or now_iso()
+
+    base_filter = {
+        "tenant_id": tenant_id,
+        "partner_id": partner_id,
+        "university_id": university_id,
+        "program_level": program_level,
+        "effective_from": {"$lte": as_of},
+        "$or": [{"effective_to": None}, {"effective_to": {"$gt": as_of}}],
+    }
+
+    if intake:
+        exact = await db.rate_cards.find_one(
+            {**base_filter, "intake": intake},
+            {"_id": 0},
+        )
+
+        if exact:
+            return exact
+
+    return await db.rate_cards.find_one(
+        {**base_filter, "intake": None},
+        {"_id": 0},
+    )
+
+
+from models.commission import CommissionCaseCreate, DisruptionEventRequest  # noqa: E402
+
+_CLOSING_EVENTS = {
+    "visa_refused": "closed_no_commission",
+    "withdrawal_before_census": "closed_no_commission",
+    "student_chose_another_offer": "closed_no_commission",
+}
+
+
+def _compute_expected_commission(
+    rate_card: dict,
+    fee_base: Optional[dict],
+    terms: dict,
+) -> Optional[dict]:
+    if rate_card["rate_type"] == "flat_amount":
+        return {
+            "amount": rate_card["rate_value"],
+            "currency": rate_card["currency"],
+            "contracted_payment_terms": terms,
+        }
+
+    if rate_card["rate_type"] == "percentage" and fee_base:
+        return {
+            "amount": round(fee_base["amount"] * rate_card["rate_value"] / 100, 2),
+            "currency": fee_base["currency"],
+            "contracted_payment_terms": terms,
+        }
+
+    return None
+
+
+@router.post("/commission/cases")
+async def create_commission_case(
+    payload: CommissionCaseCreate,
+    user: dict = Depends(get_current_user),
+):
+    tenant_id = user["tenant_id"]
+
+    partner = await db.partners.find_one(
+        {"id": payload.payer_partner_id, "tenant_id": tenant_id},
+        {"_id": 0},
+    )
+
+    if not partner:
+        raise HTTPException(404, "Payer partner not found")
+
+    now = now_iso()
+    terms = partner.get("default_payment_terms") or {
+        "net_days": 60,
+        "anchor": "claim_raised",
+    }
+
+    rate_card = await resolve_rate_card(
+        tenant_id,
+        payload.payer_partner_id,
+        payload.university_id,
+        payload.program_level,
+        payload.intake,
+        as_of=now,
+    )
+
+    rate_missing = rate_card is None
+    fee_base = payload.fee_base.model_dump() if payload.fee_base else None
+    expected_commission = (
+        _compute_expected_commission(rate_card, fee_base, terms) if rate_card else None
+    )
+
+    dupes = await db.commission_cases.find(
+        {
+            "tenant_id": tenant_id,
+            "student_id": payload.student_id,
+            "university_id": payload.university_id,
+            "program_type": payload.program_type,
+            "intake": payload.intake,
+            "payer_partner_id": {"$ne": payload.payer_partner_id},
+        },
+        {"_id": 0, "id": 1},
+    ).to_list(50)
+
+    case_id = str(uuid.uuid4())
+    possible_duplicate = len(dupes) > 0
+    disruption_events = []
+
+    if possible_duplicate:
+        disruption_events.append(
+            {
+                "at": now,
+                "by": user["full_name"],
+                "event_type": "possible_duplicate_flagged",
+                "meta": {"matched_case_ids": [d["id"] for d in dupes]},
+            }
+        )
+
+        for d in dupes:
+            await db.commission_cases.update_one(
+                {"id": d["id"], "tenant_id": tenant_id},
+                {
+                    "$set": {
+                        "possible_duplicate": True,
+                        "updated_at": now,
+                    },
+                    "$push": {
+                        "disruption_events": {
+                            "at": now,
+                            "by": user["full_name"],
+                            "event_type": "possible_duplicate_flagged",
+                            "meta": {"matched_case_ids": [case_id]},
+                        }
+                    },
+                },
+            )
+
+    doc = {
+        "id": case_id,
+        "tenant_id": tenant_id,
+        "student_id": payload.student_id,
+        "university_id": payload.university_id,
+        "university_name": payload.university_name,
+        "program_type": payload.program_type,
+        "program_level": payload.program_level,
+        "intake": payload.intake,
+        "payer_partner_id": payload.payer_partner_id,
+        "claim_chain": payload.claim_chain,
+        "rate_card_id": rate_card["id"] if rate_card else None,
+        "rate_missing": rate_missing,
+        "fee_base": fee_base,
+        "expected_commission": expected_commission,
+        "student_journey_stage": "applied",
+        "case_status": "open",
+        "possible_duplicate": possible_duplicate,
+        "claimants": [
+            {
+                "party_type": "tenant",
+                "tenant_id_or_ref": tenant_id,
+                "role": "primary",
+                "share_pct": 100,
+                "status": "active",
+            }
+        ],
+        "disruption_events": disruption_events,
+        "created_at": now,
+        "updated_at": now,
+        "created_by": user["id"],
+    }
+
+    await db.commission_cases.insert_one(doc)
+    doc.pop("_id", None)
+
+    return doc
+
+
+@router.get("/commission/cases")
+async def list_commission_cases(
+    case_status: Optional[str] = None,
+    payer_partner_id: Optional[str] = None,
+    possible_duplicate: Optional[bool] = None,
+    user: dict = Depends(get_current_user),
+):
+    q = {"tenant_id": user["tenant_id"]}
+
+    if case_status:
+        q["case_status"] = case_status
+
+    if payer_partner_id:
+        q["payer_partner_id"] = payer_partner_id
+
+    if possible_duplicate is not None:
+        q["possible_duplicate"] = possible_duplicate
+
+    cases = await db.commission_cases.find(q, {"_id": 0}).sort(
+        "created_at",
+        -1,
+    ).to_list(500)
+
+    return cases
+
+
+@router.get("/commission/cases/{case_id}")
+async def get_commission_case(
+    case_id: str,
+    user: dict = Depends(get_current_user),
+):
+    case = await db.commission_cases.find_one(
+        {"id": case_id, "tenant_id": user["tenant_id"]},
+        {"_id": 0},
+    )
+
+    if not case:
+        raise HTTPException(404, "Case not found")
+
+    return case
+
+
+@router.post("/commission/cases/{case_id}/disruption")
+async def log_disruption_event(
+    case_id: str,
+    payload: DisruptionEventRequest,
+    user: dict = Depends(get_current_user),
+):
+    q = {"id": case_id, "tenant_id": user["tenant_id"]}
+
+    case = await db.commission_cases.find_one(q, {"_id": 0})
+
+    if not case:
+        raise HTTPException(404, "Case not found")
+
+    now = now_iso()
+    event = {
+        "at": now,
+        "by": user["full_name"],
+        "event_type": payload.event_type,
+        "meta": {},
+    }
+    set_fields = {"updated_at": now}
+
+    if payload.event_type == "deferral":
+        if not payload.new_intake:
+            raise HTTPException(400, "new_intake is required for a deferral event")
+
+        event["meta"] = {
+            "old_intake": case["intake"],
+            "new_intake": payload.new_intake,
+            "old_rate_card_id": case.get("rate_card_id"),
+        }
+
+        new_rate = await resolve_rate_card(
+            user["tenant_id"],
+            case["payer_partner_id"],
+            case["university_id"],
+            case["program_level"],
+            payload.new_intake,
+            as_of=now,
+        )
+
+        set_fields["intake"] = payload.new_intake
+        set_fields["student_journey_stage"] = "offer"
+        set_fields["rate_card_id"] = new_rate["id"] if new_rate else None
+        set_fields["rate_missing"] = new_rate is None
+
+        if new_rate and case.get("fee_base"):
+            terms = (case.get("expected_commission") or {}).get(
+                "contracted_payment_terms",
+                {"net_days": 60, "anchor": "claim_raised"},
+            )
+            set_fields["expected_commission"] = _compute_expected_commission(
+                new_rate,
+                case["fee_base"],
+                terms,
+            )
+
+    elif payload.event_type in ("scholarship_or_discount", "partial_fee_payment"):
+        if payload.new_fee_base_amount is None:
+            raise HTTPException(
+                400,
+                f"new_fee_base_amount is required for {payload.event_type}",
+            )
+
+        old_fee_base = case.get("fee_base") or {
+            "amount": 0,
+            "currency": "USD",
+        }
+        new_fee_base = {
+            "amount": payload.new_fee_base_amount,
+            "currency": old_fee_base["currency"],
+        }
+
+        event["meta"] = {
+            "old_fee_base": old_fee_base,
+            "new_fee_base": new_fee_base,
+        }
+        set_fields["fee_base"] = new_fee_base
+
+        if case.get("rate_card_id"):
+            rate_card = await db.rate_cards.find_one(
+                {"id": case["rate_card_id"]},
+                {"_id": 0},
+            )
+
+            if rate_card:
+                terms = (case.get("expected_commission") or {}).get(
+                    "contracted_payment_terms",
+                    {"net_days": 60, "anchor": "claim_raised"},
+                )
+                set_fields["expected_commission"] = _compute_expected_commission(
+                    rate_card,
+                    new_fee_base,
+                    terms,
+                )
+
+    elif payload.event_type == "change_of_agent":
+        set_fields["case_status"] = "contested"
+
+    elif payload.event_type in _CLOSING_EVENTS:
+        set_fields["case_status"] = _CLOSING_EVENTS[payload.event_type]
+
+    if payload.note:
+        event["meta"]["note"] = payload.note
+
+    await db.commission_cases.update_one(
+        q,
+        {
+            "$set": set_fields,
+            "$push": {"disruption_events": event},
+        },
+    )
+
+    return await db.commission_cases.find_one(q, {"_id": 0})
