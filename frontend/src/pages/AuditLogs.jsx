@@ -69,12 +69,12 @@ export default function AuditLogs() {
   return (
     <Layout>
       <div className="px-10 py-10 max-w-7xl" data-testid="audit-logs-page">
-        <div className="flex items-start justify-between mb-1">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-1">
           <div>
             <div className="label-eyebrow mb-3 flex items-center gap-2">
               <Shield className="w-3.5 h-3.5" strokeWidth={1.5} /> Compliance
             </div>
-            <h1 className="font-serif text-5xl font-light">Audit Logs</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-light">Audit Logs</h1>
             <p className="text-ink-700 mt-2 max-w-2xl">
               Every status transition, purge, and integration trigger is written here.
               Immutable · tenant-scoped · owner-only visibility.
