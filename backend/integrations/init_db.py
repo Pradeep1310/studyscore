@@ -273,6 +273,8 @@ async def init_integrations_db(db: Any) -> dict:
                 {"slug": None},
             ]
         },
+
+    )
         {
             "_id": 0,
             "id": 1,
