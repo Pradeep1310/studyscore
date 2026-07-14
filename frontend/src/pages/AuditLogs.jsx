@@ -82,7 +82,7 @@ export default function AuditLogs() {
           </div>
           <button
             onClick={load}
-            className="btn-secondary flex items-center gap-2 mt-4"
+            className="btn-secondary flex items-center gap-2 sm:mt-4"
             data-testid="audit-refresh-btn"
             disabled={loading}
           >
