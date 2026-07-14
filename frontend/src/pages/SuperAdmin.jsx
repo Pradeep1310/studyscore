@@ -42,7 +42,7 @@ export default function SuperAdmin() {
           </div>
         )}
 
-        <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="agencies-table">
+        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="agencies-table">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
