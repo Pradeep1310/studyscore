@@ -68,7 +68,7 @@ export default function AuditLogs() {
 
   return (
     <Layout>
-      <div className="px-10 py-10 max-w-7xl" data-testid="audit-logs-page">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl" data-testid="audit-logs-page">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-1">
           <div>
             <div className="label-eyebrow mb-3 flex items-center gap-2">
