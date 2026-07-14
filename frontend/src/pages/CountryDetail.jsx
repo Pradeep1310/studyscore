@@ -55,7 +55,7 @@ export default function CountryDetail() {
         </div>
 
         <h3 className="font-serif text-2xl mb-3">Universities in {c.name}</h3>
-        <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="universities-table">
+        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="universities-table">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
