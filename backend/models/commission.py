@@ -54,3 +54,30 @@ class PartnerUpdate(BaseModel):
 class PartnerRiskFlagRequest(BaseModel):
     flagged: bool
     reason: Optional[str] = None
+
+
+class RateCardCreate(BaseModel):
+    partner_id: Optional[str] = None
+    university_id: str
+    university_name: str
+    program_level: Literal[
+        "bachelors",
+        "masters",
+        "diploma",
+        "phd",
+        "other",
+    ]
+    intake: Optional[str] = None
+    rate_type: Literal["percentage", "flat_amount"]
+    rate_value: float
+    currency: str = "USD"
+    effective_from: Optional[str] = None
+    effective_to: Optional[str] = None
+
+
+class RateCardUpdate(BaseModel):
+    rate_type: Optional[Literal["percentage", "flat_amount"]] = None
+    rate_value: Optional[float] = None
+    currency: Optional[str] = None
+    effective_from: Optional[str] = None
+    effective_to: Optional[str] = None
