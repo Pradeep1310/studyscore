@@ -77,10 +77,10 @@ export default function Team() {
   return (
     <Layout>
       "px-10 py-10 max-w-7xl">
-        "flex items-end justify-between mb-8">
+        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Operations · Team</div>
-            <h1 className="font-serif text-5xl font-light">Counsellor productivity</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-light">Counsellor productivity</h1>
             <p className="text-ink-700 mt-2">Workload, conversion and AI score per teammate.</p>
           </div>
           {canManage && (
