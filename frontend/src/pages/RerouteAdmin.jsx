@@ -84,7 +84,7 @@ function DestinationsPanel() {
       {editing && (
         <div className="bg-white border border-line rounded-sm p-6 mb-5" data-testid="destination-editor">
           <h3 className="font-serif text-2xl mb-4">{editing.id ? "Edit" : "New"} destination</h3>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Country name</label>
               <input className="input-flat mt-1" value={editing.country_name} onChange={(e) => setEditing({ ...editing, country_name: e.target.value })} data-testid="dest-country" /></div>
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Visa approval rate (%)</label>
@@ -392,7 +392,7 @@ function ShortlistsPanel() {
       {editing && (
         <div className="bg-white border border-line rounded-sm p-6 mb-5" data-testid="shortlist-editor">
           <h3 className="font-serif text-2xl mb-4">{editing.id ? "Edit" : "New"} shortlist entry</h3>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Destination</label>
               <select className="input-flat mt-1" value={editing.destination} onChange={(e) => setEditing({ ...editing, destination: e.target.value })} data-testid="sl-dest">
                 <option value="">— pick a destination —</option>
