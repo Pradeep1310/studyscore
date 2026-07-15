@@ -1,118 +1,144 @@
-"""Request/response models for the Commission Case Platform."""
+"""Request/response models for the Commission Claims + Remittances ledger.This is the reconciliation layer sitting on top of commission_cases: a caseproduces claims (money the agency is owed), and remittances (real bankreceipts) get allocated against claims to reconcile them.Phase-2 hooks (parent_claim_id, split_pct, split_base, negative amounts) areschema-only in this build -- no split/clawback ENGINE exists yet. Only aminimal, manual, owner/manager-gated clawback claim path ships now, justenough for an offset_against_clawback remittance line to have something toreference. See routes/commission_claims.py's module docstring for the fullscope boundary (what's built now vs Phase 2 vs never).Installment-specific fields (installment_number, installment_total,trigger_condition, trigger_met_at) and rate-card tax/commission-base fieldsare declared here already since the claim schema needs them, but the actual"raise an installment claim" endpoint and rate card field wiring are thenext two items in the agreed build order, not this one."""
 
-from typing import Literal, Optional
+from typing import Literal, Optional, List
 
 from pydantic import BaseModel
 
 
-class ContactCreate(BaseModel):
-    name: Optional[str] = None
-    email: Optional[str] = None
-    phone: Optional[str] = None
-    role: Optional[str] = None
+DeductionCategory = Literal[
+    "withholding_tax",
+    "bank_charges",
+    "fx_variance",
+    "aggregator_service_fee",
+    "offset_against_clawback",
+    "tax_gst_vat",
+    "unexplained",
+]
 
+ClaimType = Literal["standard", "installment", "bonus", "adjustment", "clawback"]
 
-class PaymentTermsCreate(BaseModel):
-    net_days: int = 60
-    anchor: Literal["claim_raised", "census_date", "enrollment_date"] = "claim_raised"
+# pending_trigger: installment not yet claimable (Phase: installments).
+# raised/overdue/persistent_non_payment: the aging-active ladder.
+# disputed: open, but aging PAUSED (a dispute is engagement, not silence).
+# reconciled/reconciled_with_deductions/written_off/voided: terminal.
+ClaimStatus = Literal[
+    "pending_trigger",
+    "raised",
+    "overdue",
+    "persistent_non_payment",
+    "disputed",
+    "reconciled",
+    "reconciled_with_deductions",
+    "written_off",
+    "voided",
+]
 
+TERMINAL_CLAIM_STATUSES = ("reconciled", "reconciled_with_deductions", "written_off", "voided")
+AGING_ACTIVE_STATUSES = ("raised", "overdue", "persistent_non_payment")
 
-class PartnerCreate(BaseModel):
-    name: str
-    type: Literal["aggregator", "master_agent", "pathway", "institution_direct"]
-    university_ref: Optional[str] = None
-    contacts: list[ContactCreate] = []
-    default_payment_terms: PaymentTermsCreate = PaymentTermsCreate()
-    status: Literal["active", "inactive"] = "active"
+TriggerCondition = Literal["census_p1", "census_p2", "on_enrolment", "on_completion"]
 
+DelayReason = Literal[
+    "awaiting_po",
+    "vendor_registration",
+    "portal_submission",
+    "tax_docs_pending",
+    "under_review",
+    "no_response",
+]
 
-class PartnerUpdate(BaseModel):
-    name: Optional[str] = None
-    type: Optional[
-        Literal["aggregator", "master_agent", "pathway", "institution_direct"]
-    ] = None
-    university_ref: Optional[str] = None
-    contacts: Optional[list[ContactCreate]] = None
-    default_payment_terms: Optional[PaymentTermsCreate] = None
-    status: Optional[Literal["active", "inactive"]] = None
+LineType = Literal[
+    "commission",
+    "bonus",
+    "adjustment",
+    "offset_against_clawback",
+    "credit_note",
+]
 
+RemittanceStatus = Literal["unallocated", "partially_allocated", "fully_allocated"]
 
-class PartnerRiskFlagRequest(BaseModel):
-    flagged: bool
-    reason: Optional[str] = None
-
-
-class RateCardCreate(BaseModel):
-    # partner_id is REQUIRED, not nullable. It used to allow None to mean
-    # "direct" — that meaning is obsolete now that institution_direct
-    # partner records exist for every direct relationship. Keeping it
-    # nullable would let a partner-specific rate silently fall back to a
-    # generic one with no partner attached, producing a confidently wrong
-    # expected_commission instead of an honest rate_missing=True. The
-    # intake dimension gets a None fallback because intake is a detail
-    # inside one negotiation; partner_id does not, because the partner is
-    # the counterparty itself and terms never transfer across
-    # counterparties. Mandatory partner_id also simplifies CSV import: no
-    # ambiguous blank-partner row to interpret.
-    partner_id: str
-    university_id: str
-    university_name: str
-    program_level: Literal["bachelors", "masters", "diploma", "phd", "other"]
-    intake: Optional[str] = None
-    rate_type: Literal["percentage", "flat_amount"]
-    rate_value: float
-    currency: str = "USD"
-    effective_from: Optional[str] = None
-    effective_to: Optional[str] = None
-
-
-class RateCardUpdate(BaseModel):
-    rate_type: Optional[Literal["percentage", "flat_amount"]] = None
-    rate_value: Optional[float] = None
-    currency: Optional[str] = None
-    effective_from: Optional[str] = None
-    effective_to: Optional[str] = None
-
-
-class FeeBase(BaseModel):
-    amount: float
-    currency: str = "USD"
-
-
-class CommissionCaseCreate(BaseModel):
-    student_id: str
-    university_id: str
-    university_name: str
-    program_type: str
-    program_level: Literal["bachelors", "masters", "diploma", "phd", "other"]
-    intake: str
-    payer_partner_id: str
-    claim_chain: Literal["direct", "master_agent", "aggregator", "pathway"]
-    fee_base: Optional[FeeBase] = None
-
-
-DisruptionEventType = Literal[
-    "deferral",
-    "visa_refused",
-    "withdrawal_before_census",
-    "scholarship_or_discount",
-    "partial_fee_payment",
-    "direct_leakage",
-    "onshore_transfer",
-    "change_of_agent",
-    "student_chose_another_offer",
-    "possible_duplicate_flagged",
+CaseProgressStage = Literal[
+    "offer",
+    "enrolled",
+    "census_passed",
+    "census_passed_2",
+    "completed",
 ]
 
 
-class DisruptionEventRequest(BaseModel):
-    event_type: DisruptionEventType
+class CaseProgressRequest(BaseModel):
+    stage: CaseProgressStage
+    date: Optional[str] = None  # real milestone date; defaults to now if omitted
+
+
+class RaiseClaimRequest(BaseModel):
     note: Optional[str] = None
-    new_intake: Optional[str] = None
-    new_fee_base_amount: Optional[float] = None
-    # Only used as a last-resort currency source for scholarship_or_discount /
-    # partial_fee_payment when there is neither a prior fee_base nor a
-    # resolved rate card to inherit a currency from. Money code must never
-    # guess a currency, so this is required input in that narrow case, not a
-    # default.
-    new_fee_base_currency: Optional[str] = None
+
+
+class RaiseClawbackClaimRequest(BaseModel):
+    claimed_amount: float  # sign-normalized to negative server-side regardless of input sign
+    note: str
+
+
+class WriteOffRequest(BaseModel):
+    reason: str
+
+
+class VoidRequest(BaseModel):
+    reason: str
+
+
+class SetDelayReasonRequest(BaseModel):
+    delay_reason: DelayReason
+    note: str
+
+
+class DeductionInput(BaseModel):
+    category: DeductionCategory
+    amount: float
+    reference: Optional[str] = None
+    note: Optional[str] = None
+
+
+class RemittanceCreate(BaseModel):
+    partner_id: str
+    remittance_reference: Optional[str] = None
+    received_amount: float
+    received_currency: str
+    received_date: Optional[str] = None
+    firc_reference: Optional[str] = None
+    purpose_code: Optional[str] = None
+    fx_rate_applied: Optional[float] = None
+    fx_rate_source: Optional[str] = None
+    statement_file_ref: Optional[str] = None
+
+
+class RemittanceLineCreate(BaseModel):
+    claim_id: str
+    line_type: LineType
+    gross_amount: float
+    deductions: List[DeductionInput] = []
+
+
+class RemittanceLinesBatchCreate(BaseModel):
+    """A net settlement ("we owe you 10,000, you owe us 2,000, we send
+    8,000") needs its positive and negative lines validated TOGETHER --
+    checking the received_amount cap against a single positive line before
+    its compensating negative line is known would wrongly reject it. All
+    lines belonging to one settlement are submitted and validated as one
+    batch, not one call per line.
+    """
+
+    lines: List[RemittanceLineCreate]
+
+
+class SingleClaimPaymentRequest(BaseModel):
+    """Thin convenience wrapper: creates a one-line remittance under the
+    hood, so both this and the full remittance path write to one model.
+    """
+
+    gross_amount: float
+    received_currency: str
+    received_date: Optional[str] = None
+    deductions: List[DeductionInput] = []
+    remittance_reference: Optional[str] = None
