@@ -1,11 +1,4 @@
-"""Commission Case Platform: partners, rate cards, cases, claims.
-
-Partners (Section 1, this build): the payer entities that actually owe the
-agency money. Every commission case references exactly one payer_partner_id,
-even for direct university relationships (type=institution_direct), so
-aging, escalation, and risk flagging always attach to a single entity,
-never a bare university-name string.
-"""
+"""Commission Case Platform: partners, rate cards, cases, claims.Partners (Section 1, this build): the payer entities that actually owe theagency money. Every commission case references exactly one payer_partner_id,even for direct university relationships (type=institution_direct), soaging, escalation, and risk flagging always attach to a single entity,never a bare university-name string."""
 
 import re
 import uuid
@@ -51,7 +44,6 @@ async def create_partner(
     user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     name_normalized = _normalize_name(payload.name)
-
     existing = await db.partners.find_one(
         {
             "tenant_id": user["tenant_id"],
@@ -118,7 +110,6 @@ async def update_partner(
     user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"id": partner_id, "tenant_id": user["tenant_id"]}
-
     existing = await db.partners.find_one(q, {"_id": 0})
 
     if not existing:
@@ -132,7 +123,6 @@ async def update_partner(
 
     if "name" in updates:
         new_normalized = _normalize_name(updates["name"])
-
         clash = await db.partners.find_one(
             {
                 "tenant_id": user["tenant_id"],
@@ -177,7 +167,6 @@ async def set_partner_risk_flag(
     user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"id": partner_id, "tenant_id": user["tenant_id"]}
-
     existing = await db.partners.find_one(q, {"_id": 0})
 
     if not existing:
@@ -201,6 +190,78 @@ async def set_partner_risk_flag(
 
 
 from models.commission import RateCardCreate, RateCardUpdate  # noqa: E402
+
+# Highest real-world VAT rate is Hungary at 27%; this validates the SHAPE
+# of the number (catches a 185-for-18.5 typo before it ever reaches tax
+# math), not a legal ceiling on what any jurisdiction could theoretically
+# charge.
+MAX_VAT_RATE_PCT = 30.0
+
+
+def _validate_base_cap(
+    commission_base: Optional[str],
+    base_cap_amount: Optional[float],
+) -> None:
+    """base_cap_amount caps the BASE (commission payable on tuition up to
+    some amount) -- distinct from commission_cap_amount, which caps the
+    COMMISSION itself. Required exactly when commission_base is
+    capped_amount, rejected otherwise; conflating these into one field
+    would silently poison the computation.
+    """
+    if commission_base == "capped_amount" and base_cap_amount is None:
+        raise HTTPException(
+            400,
+            "base_cap_amount is required when commission_base is capped_amount",
+        )
+
+    if commission_base != "capped_amount" and base_cap_amount is not None:
+        raise HTTPException(
+            400,
+            "base_cap_amount is only valid when commission_base is capped_amount",
+        )
+
+
+def _validate_tax_rate_override(
+    tax_treatment: Optional[str],
+    tax_rate_override: Optional[float],
+) -> None:
+    """gst_10_au, gst_18_in, zero_rated_export and none all have a rate
+    fixed by definition (see TAX_TREATMENT_RATES) -- not a guess, a
+    restatement of an already-selected, already-verified regime. vat has
+    no universal rate (roughly 5-27% by country), so applying any fixed
+    percentage for it would be asserting an unverified tax position: for
+    vat, the rate is the agency's own assertion, made with its CA -- the
+    system only performs the arithmetic on the number it's given.
+    tax_rate_override is a PERCENTAGE NUMBER (18.5 means 18.5%, same
+    convention as rate_value), bounds-checked here so a typo can never
+    reach tax math: exactly 0 is rejected (use zero_rated_export or none
+    instead of a "0% vat"), and anything above MAX_VAT_RATE_PCT is rejected
+    as implausible.
+    """
+    if tax_treatment == "vat" and tax_rate_override is None:
+        raise HTTPException(
+            400,
+            "tax_rate_override is required when tax_treatment is vat (no universal VAT rate exists)",
+        )
+
+    if tax_treatment != "vat" and tax_rate_override is not None:
+        raise HTTPException(
+            400,
+            "tax_rate_override is only valid when tax_treatment is vat",
+        )
+
+    if tax_treatment == "vat" and tax_rate_override is not None:
+        if tax_rate_override <= 0:
+            raise HTTPException(
+                400,
+                "tax_rate_override must be greater than 0; use zero_rated_export or none for a 0% treatment instead",
+            )
+
+        if tax_rate_override > MAX_VAT_RATE_PCT:
+            raise HTTPException(
+                400,
+                f"tax_rate_override {tax_rate_override} exceeds the maximum plausible VAT rate ({MAX_VAT_RATE_PCT}%); check for a data-entry error",
+            )
 
 
 @router.get("/commission/rate-cards")
@@ -246,9 +307,11 @@ async def create_rate_card(
     if not partner:
         raise HTTPException(404, "Partner not found")
 
+    _validate_base_cap(payload.commission_base, payload.base_cap_amount)
+    _validate_tax_rate_override(payload.tax_treatment, payload.tax_rate_override)
+
     now = now_iso()
     effective_from = payload.effective_from or now
-
     key_filter = {
         "tenant_id": user["tenant_id"],
         "partner_id": payload.partner_id,
@@ -276,6 +339,11 @@ async def create_rate_card(
         "currency": payload.currency,
         "effective_from": effective_from,
         "effective_to": payload.effective_to,
+        "commission_base": payload.commission_base,
+        "base_cap_amount": payload.base_cap_amount,
+        "commission_cap_amount": payload.commission_cap_amount,
+        "tax_treatment": payload.tax_treatment,
+        "tax_rate_override": payload.tax_rate_override,
         "created_at": now,
         "updated_at": now,
         "created_by": user["id"],
@@ -310,17 +378,57 @@ async def update_rate_card(
     user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"id": rate_card_id, "tenant_id": user["tenant_id"]}
-
     existing = await db.rate_cards.find_one(q, {"_id": 0})
 
     if not existing:
         raise HTTPException(404, "Rate card not found")
 
+    payload_fields = payload.model_dump(exclude_unset=True)
+    # The four new fields allow explicit-null clearing (needed to, e.g.,
+    # clear base_cap_amount when moving commission_base away from
+    # capped_amount); every other field keeps the established
+    # filter-out-None behavior so existing update semantics don't change.
+    new_field_names = {
+        "commission_base",
+        "base_cap_amount",
+        "commission_cap_amount",
+        "tax_treatment",
+        "tax_rate_override",
+    }
     updates = {
         k: v
-        for k, v in payload.model_dump(exclude_unset=True).items()
-        if v is not None
+        for k, v in payload_fields.items()
+        if k not in new_field_names and v is not None
     }
+
+    for field in new_field_names:
+        if field in payload_fields:
+            updates[field] = payload_fields[field]
+
+    # Validate against the EFFECTIVE state (existing row + this update
+    # merged), not just the payload in isolation -- a payload that only
+    # touches base_cap_amount must still be checked against whatever
+    # commission_base the row already has.
+    effective_commission_base = updates.get(
+        "commission_base",
+        existing.get("commission_base"),
+    )
+    effective_base_cap = updates.get(
+        "base_cap_amount",
+        existing.get("base_cap_amount"),
+    )
+    effective_tax_treatment = updates.get(
+        "tax_treatment",
+        existing.get("tax_treatment"),
+    )
+    effective_tax_rate_override = updates.get(
+        "tax_rate_override",
+        existing.get("tax_rate_override"),
+    )
+
+    _validate_base_cap(effective_commission_base, effective_base_cap)
+    _validate_tax_rate_override(effective_tax_treatment, effective_tax_rate_override)
+
     updates["updated_at"] = now_iso()
 
     await db.rate_cards.update_one(q, {"$set": updates})
@@ -337,7 +445,6 @@ async def resolve_rate_card(
     as_of: Optional[str] = None,
 ) -> Optional[dict]:
     as_of = as_of or now_iso()
-
     base_filter = {
         "tenant_id": tenant_id,
         "partner_id": partner_id,
@@ -376,21 +483,52 @@ def _compute_expected_commission(
     fee_base: Optional[dict],
     terms: dict,
 ) -> Optional[dict]:
+    """Item 15's exact order of operations:
+      1. base_used = min(fee_base, base_cap_amount) when commission_base
+         is capped_amount, else fee_base unchanged.
+      2. commission = rate_value% of base_used (percentage) or rate_value
+         itself (flat_amount) -- base capping never applies to a flat
+         rate, there is no base being multiplied.
+      3. commission = min(commission, commission_cap_amount) when set --
+         independent of and applied after any base capping.
+      4. round commission to 2dp.
+    Legacy rate cards (commission_base/base_cap_amount/commission_cap_amount
+    all absent) skip steps 1 and 3 entirely by construction, computing
+    exactly as before this change. The five non-capped_amount
+    commission_base values are purely declarative here -- they change
+    nothing in this arithmetic, only what the counsellor is told to enter
+    as fee_base and what a base dispute is evidenced against.
+    base_used is returned alongside the final amount so a claim raised
+    from this can store the intermediate figure for reproducibility.
+    """
+    commission_base = rate_card.get("commission_base")
+    base_cap_amount = rate_card.get("base_cap_amount")
+    commission_cap_amount = rate_card.get("commission_cap_amount")
+
     if rate_card["rate_type"] == "flat_amount":
-        return {
-            "amount": rate_card["rate_value"],
-            "currency": rate_card["currency"],
-            "contracted_payment_terms": terms,
-        }
+        commission = rate_card["rate_value"]
+        currency = rate_card["currency"]
+        base_used = None
+    elif rate_card["rate_type"] == "percentage" and fee_base:
+        base_used = fee_base["amount"]
 
-    if rate_card["rate_type"] == "percentage" and fee_base:
-        return {
-            "amount": round(fee_base["amount"] * rate_card["rate_value"] / 100, 2),
-            "currency": fee_base["currency"],
-            "contracted_payment_terms": terms,
-        }
+        if commission_base == "capped_amount" and base_cap_amount is not None:
+            base_used = min(base_used, base_cap_amount)
 
-    return None
+        commission = base_used * rate_card["rate_value"] / 100
+        currency = fee_base["currency"]
+    else:
+        return None
+
+    if commission_cap_amount is not None:
+        commission = min(commission, commission_cap_amount)
+
+    return {
+        "amount": round(commission, 2),
+        "currency": currency,
+        "contracted_payment_terms": terms,
+        "base_used": round(base_used, 2) if base_used is not None else None,
+    }
 
 
 @router.post("/commission/cases")
@@ -399,7 +537,6 @@ async def create_commission_case(
     user: dict = Depends(get_current_user),
 ):
     tenant_id = user["tenant_id"]
-
     partner = await db.partners.find_one(
         {"id": payload.payer_partner_id, "tenant_id": tenant_id},
         {"_id": 0},
@@ -413,7 +550,6 @@ async def create_commission_case(
         "net_days": 60,
         "anchor": "claim_raised",
     }
-
     rate_card = await resolve_rate_card(
         tenant_id,
         payload.payer_partner_id,
@@ -422,13 +558,11 @@ async def create_commission_case(
         payload.intake,
         as_of=now,
     )
-
     rate_missing = rate_card is None
     fee_base = payload.fee_base.model_dump() if payload.fee_base else None
     expected_commission = (
         _compute_expected_commission(rate_card, fee_base, terms) if rate_card else None
     )
-
     dupes = await db.commission_cases.find(
         {
             "tenant_id": tenant_id,
@@ -440,7 +574,6 @@ async def create_commission_case(
         },
         {"_id": 0, "id": 1},
     ).to_list(50)
-
     case_id = str(uuid.uuid4())
     possible_duplicate = len(dupes) > 0
     disruption_events = []
@@ -562,7 +695,6 @@ async def log_disruption_event(
     user: dict = Depends(get_current_user),
 ):
     q = {"id": case_id, "tenant_id": user["tenant_id"]}
-
     case = await db.commission_cases.find_one(q, {"_id": 0})
 
     if not case:
@@ -591,7 +723,6 @@ async def log_disruption_event(
             # no longer be valid for the new intake.
             "old_expected_commission": case.get("expected_commission"),
         }
-
         new_rate = await resolve_rate_card(
             user["tenant_id"],
             case["payer_partner_id"],
@@ -600,7 +731,6 @@ async def log_disruption_event(
             payload.new_intake,
             as_of=now,
         )
-
         set_fields["intake"] = payload.new_intake
         set_fields["student_journey_stage"] = "offer"
         set_fields["rate_card_id"] = new_rate["id"] if new_rate else None
@@ -660,7 +790,6 @@ async def log_disruption_event(
             "amount": payload.new_fee_base_amount,
             "currency": currency,
         }
-
         event["meta"] = {
             "old_fee_base": old_fee_base,
             "new_fee_base": new_fee_base,
