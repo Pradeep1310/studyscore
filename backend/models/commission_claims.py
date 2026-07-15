@@ -33,7 +33,13 @@ ClaimStatus = Literal[
     "voided",
 ]
 
-TERMINAL_CLAIM_STATUSES = ("reconciled", "reconciled_with_deductions", "written_off", "voided")
+TERMINAL_CLAIM_STATUSES = (
+    "reconciled",
+    "reconciled_with_deductions",
+    "written_off",
+    "voided",
+)
+
 AGING_ACTIVE_STATUSES = ("raised", "overdue", "persistent_non_payment")
 
 TriggerCondition = Literal["census_p1", "census_p2", "on_enrolment", "on_completion"]
