@@ -1,4 +1,4 @@
-"""Commission Claims + Remittances: the reconciliation ledger.Scope boundary (explicit, per the research pass this build responds to):  BUILT NOW: case lifecycle progression (applied -> offer -> enrolled ->  census_passed -> census_passed_2 -> completed) with real milestone dates;  standard claim raising; a minimal manual clawback claim (owner/manager  only, note required, no automated lifecycle -- just enough for an  offset_against_clawback remittance line to have a target); the  remittances collection with categorized-deduction reconciliation (R1);  write-off/void; delay-reason-gated aging/escalation.  NEXT (not in this delivery): installment claims (claim_type=installment,  pending_trigger -> raised via explicit counsellor action only, never  auto-raised); rate card commission_base/tax_treatment/base_cap_amount  fields.  PHASE 2 (schema hooks only, no engine): parent_claim_id/split_pct/  split_base for master/sub-agent splits; automated clawback resolution;  statement CSV/PDF import; bonus auto-reconciliation.  NEVER: money movement/advances (this is a ledger, not a lender); partner  API integrations (none exist, everything here is manual entry).Tax guardrail, load-bearing, repeated wherever tax fields appear: thissystem records and categorizes tax amounts. It never computes or asserts atax position. Every tax specific must be verified with a CA before itaffects a real claim."""
+"""Commission Claims + Remittances: the reconciliation ledger.Scope boundary (explicit, per the research pass this build responds to):  BUILT NOW: case lifecycle progression (applied -> offer -> enrolled ->  census_passed -> census_passed_2 -> completed) with real milestone dates;  standard claim raising; a minimal manual clawback claim (owner/manager  only, note required, no automated lifecycle -- just enough for an  offset_against_clawback remittance line to have a target); the  remittances collection with categorized-deduction reconciliation (R1);  write-off/void; delay-reason-gated aging/escalation; installment claims  (claim_type=installment, plan created on installment 1's raise,  installments 2..N gated on trigger_met_at, never auto-raised).  NEXT (not in this delivery): rate card commission_base/tax_treatment/  base_cap_amount fields.  PHASE 2 (schema hooks only, no engine): parent_claim_id/split_pct/  split_base for master/sub-agent splits; automated clawback resolution;  statement CSV/PDF import; bonus auto-reconciliation.  NEVER: money movement/advances (this is a ledger, not a lender); partner  API integrations (none exist, everything here is manual entry).Tax guardrail, load-bearing, repeated wherever tax fields appear: thissystem records and categorizes tax amounts. It never computes or asserts atax position. Every tax specific must be verified with a CA before itaffects a real claim."""
 
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -12,6 +12,8 @@ from core.tenancy import now_iso, log_activity
 from models.commission_claims import (
     CaseProgressRequest,
     RaiseClaimRequest,
+    RaiseInstallmentPlanRequest,
+    RaiseNextInstallmentRequest,
     RaiseClawbackClaimRequest,
     WriteOffRequest,
     VoidRequest,
@@ -68,6 +70,19 @@ TRIGGER_TO_STAGE = {
     "on_completion": "completed",
 }
 
+# Composed from the two maps above (never duplicated): which real-world
+# case date field satisfies a given installment's trigger_condition. Used
+# for installment aging anchors specifically -- NOT the rate card's
+# contracted_payment_terms.anchor lookup used by standard claims, since a
+# case only has one census_date but installments can be gated on
+# DIFFERENT census points (census_p1 vs census_p2). Anchoring installment 2
+# to census_date (installment 1's date) instead of census_date_2 would
+# make it born overdue.
+TRIGGER_TO_DATE_FIELD = {
+    trig: STAGE_DATE_FIELD[stage]
+    for trig, stage in TRIGGER_TO_STAGE.items()
+}
+
 # ---------------------------------------------------------------------------
 # Date helpers -- tolerant of both naive and timezone-aware ISO strings,
 # since a counsellor-supplied milestone date may omit a timezone while
@@ -116,7 +131,10 @@ async def progress_case(
     new_idx = STAGE_ORDER.index(payload.stage)
 
     if new_idx <= current_idx:
-        raise HTTPException(400, f"Cannot move backward or repeat: case is already at '{current_stage}'")
+        raise HTTPException(
+            400,
+            f"Cannot move backward or repeat: case is already at '{current_stage}'",
+        )
 
     now = now_iso()
     milestone_date = payload.date or now
@@ -133,7 +151,10 @@ async def progress_case(
 
     # Stamp trigger_met_at on any pending_trigger installment claims whose
     # trigger_condition this stage satisfies. Does NOT auto-raise them.
-    matching_trigger = next((trig for trig, stage in TRIGGER_TO_STAGE.items() if stage == payload.stage), None)
+    matching_trigger = next(
+        (trig for trig, stage in TRIGGER_TO_STAGE.items() if stage == payload.stage),
+        None,
+    )
 
     if matching_trigger:
         await db.commission_claims.update_many(
@@ -161,7 +182,10 @@ def _resolve_anchor_date(case: dict, anchor_type: str, claim_raised_at: str) -> 
         d = case.get("census_date")
 
         if not d:
-            raise HTTPException(400, "Rate card anchor is census_date but this case has no recorded census_date; progress the case first.")
+            raise HTTPException(
+                400,
+                "Rate card anchor is census_date but this case has no recorded census_date; progress the case first.",
+            )
 
         return d
 
@@ -169,11 +193,29 @@ def _resolve_anchor_date(case: dict, anchor_type: str, claim_raised_at: str) -> 
         d = case.get("enrollment_date")
 
         if not d:
-            raise HTTPException(400, "Rate card anchor is enrollment_date but this case has no recorded enrollment_date; progress the case first.")
+            raise HTTPException(
+                400,
+                "Rate card anchor is enrollment_date but this case has no recorded enrollment_date; progress the case first.",
+            )
 
         return d
 
     return claim_raised_at  # "claim_raised"
+
+
+def _resolve_installment_anchor_date(case: dict, trigger_condition: str) -> str:
+    """Every installment (1 through N) anchors to ITS OWN trigger's real    case date, never the rate card's generic anchor lookup. Never falls    back silently -- if the case hasn't recorded that date yet, raising    fails with a clear 400, the same principle as _resolve_anchor_date.    """
+    date_field = TRIGGER_TO_DATE_FIELD[trigger_condition]
+    d = case.get(date_field)
+
+    if not d:
+        raise HTTPException(
+            400,
+            f"Cannot raise: case has no recorded {date_field} yet "
+            f"(required by trigger_condition={trigger_condition}); progress the case first.",
+        )
+
+    return d
 
 
 def _empty_claim_shell(case: dict, claim_type: str, user: dict) -> dict:
@@ -244,13 +286,19 @@ async def raise_claim(
     # the ledger; refuse rather than claim a wrong figure. These guardrails
     # apply to every installment raise too, not just this standard path.
     if case.get("rate_missing"):
-        raise HTTPException(400, "Cannot raise a claim: no rate card resolved for this case (rate_missing=True)")
+        raise HTTPException(
+            400,
+            "Cannot raise a claim: no rate card resolved for this case (rate_missing=True)",
+        )
 
     if not case.get("fee_base"):
         raise HTTPException(400, "Cannot raise a claim: case has no fee_base")
 
     if not case.get("expected_commission"):
-        raise HTTPException(400, "Cannot raise a claim: no expected_commission computed for this case")
+        raise HTTPException(
+            400,
+            "Cannot raise a claim: no expected_commission computed for this case",
+        )
 
     existing_active = await db.commission_claims.find_one(
         {
@@ -263,11 +311,34 @@ async def raise_claim(
     )
 
     if existing_active:
-        raise HTTPException(409, "This case already has an active standard claim; it must close before another can be raised")
+        raise HTTPException(
+            409,
+            "This case already has an active standard claim; it must close before another can be raised",
+        )
+
+    # Standard and installment are mutually exclusive on a case (I2).
+    existing_installment_plan = await db.commission_claims.find_one(
+        {
+            "case_id": case_id,
+            "tenant_id": user["tenant_id"],
+            "claim_type": "installment",
+            "status": {"$ne": "voided"},
+        },
+        {"_id": 0, "id": 1},
+    )
+
+    if existing_installment_plan:
+        raise HTTPException(
+            409,
+            "This case has an installment plan; standard and installment claims are mutually exclusive on the same case",
+        )
 
     now = now_iso()
     claimed = case["expected_commission"]
-    terms = claimed.get("contracted_payment_terms") or {"net_days": 60, "anchor": "claim_raised"}
+    terms = claimed.get("contracted_payment_terms") or {
+        "net_days": 60,
+        "anchor": "claim_raised",
+    }
     anchor_type = terms.get("anchor", "claim_raised")
     anchor_date = _resolve_anchor_date(case, anchor_type, claim_raised_at=now)
     net_days = terms.get("net_days", 60)
@@ -283,7 +354,10 @@ async def raise_claim(
     doc = _empty_claim_shell(case, "standard", user)
     doc.update(
         {
-            "claimed_amount": {"amount": claimed["amount"], "currency": claimed["currency"]},
+            "claimed_amount": {
+                "amount": claimed["amount"],
+                "currency": claimed["currency"],
+            },
             "claim_currency": claimed["currency"],
             "contract_currency": (rate_card or {}).get("currency", claimed["currency"]),
             "anchor_type": anchor_type,
@@ -340,6 +414,231 @@ async def raise_clawback_claim(
     doc.pop("_id", None)
 
     return doc
+
+
+@router.post("/commission/cases/{case_id}/installment-claims")
+async def raise_installment_plan(
+    case_id: str,
+    payload: RaiseInstallmentPlanRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Raises installment 1 AND creates the whole plan in one call (I1) --    installments 2..N are created immediately in pending_trigger with    claimed_amount null, full plan visible upfront. The plan is immutable    afterward: a wrong plan is voided (I4), never edited -- no plan-edit    endpoint exists on purpose.    """
+    case = await db.commission_cases.find_one(
+        {"id": case_id, "tenant_id": user["tenant_id"]},
+        {"_id": 0},
+    )
+
+    if not case:
+        raise HTTPException(404, "Case not found")
+
+    # Same guardrails as a standard claim -- an unreliable amount must
+    # never be claimed, installment or not.
+    if case.get("rate_missing"):
+        raise HTTPException(
+            400,
+            "Cannot raise a claim: no rate card resolved for this case (rate_missing=True)",
+        )
+
+    if not case.get("fee_base"):
+        raise HTTPException(400, "Cannot raise a claim: case has no fee_base")
+
+    if not case.get("expected_commission"):
+        raise HTTPException(
+            400,
+            "Cannot raise a claim: no expected_commission computed for this case",
+        )
+
+    if payload.installment_total < 2:
+        raise HTTPException(
+            400,
+            "installment_total must be at least 2; use the standard claim endpoint for a single-payment case",
+        )
+
+    if len(payload.subsequent_trigger_conditions) != payload.installment_total - 1:
+        raise HTTPException(
+            400,
+            f"subsequent_trigger_conditions must have exactly {payload.installment_total - 1} "
+            f"entries for installment_total={payload.installment_total}",
+        )
+
+    # Standard and installment are mutually exclusive on a case (I2).
+    existing_standard = await db.commission_claims.find_one(
+        {
+            "case_id": case_id,
+            "tenant_id": user["tenant_id"],
+            "claim_type": "standard",
+            "status": {"$nin": list(TERMINAL_CLAIM_STATUSES)},
+        },
+        {"_id": 0, "id": 1},
+    )
+
+    if existing_standard:
+        raise HTTPException(
+            409,
+            "This case has an active standard claim; standard and installment claims are mutually exclusive on the same case",
+        )
+
+    existing_plan = await db.commission_claims.find_one(
+        {
+            "case_id": case_id,
+            "tenant_id": user["tenant_id"],
+            "claim_type": "installment",
+            "status": {"$ne": "voided"},
+        },
+        {"_id": 0, "id": 1},
+    )
+
+    if existing_plan:
+        raise HTTPException(409, "This case already has an installment plan")
+
+    ceiling = case["expected_commission"]["amount"]
+
+    if payload.claimed_amount > ceiling:
+        raise HTTPException(
+            400,
+            f"Claimed amount {payload.claimed_amount} exceeds the case's expected_commission ceiling {ceiling}",
+        )
+
+    now = now_iso()
+    currency = case["expected_commission"]["currency"]
+    terms = case["expected_commission"].get("contracted_payment_terms") or {"net_days": 60}
+    net_days = terms.get("net_days", 60)
+    anchor_date = _resolve_installment_anchor_date(case, payload.trigger_condition)
+    due_date = _add_days(anchor_date, net_days)
+    installment_1 = _empty_claim_shell(case, "installment", user)
+    installment_1.update(
+        {
+            "claimed_amount": {"amount": payload.claimed_amount, "currency": currency},
+            "claim_currency": currency,
+            "contract_currency": currency,
+            "installment_number": 1,
+            "installment_total": payload.installment_total,
+            "trigger_condition": payload.trigger_condition,
+            "trigger_met_at": anchor_date,  # its own trigger is, by definition, already met -- that date is what we just resolved it against
+            "anchor_type": payload.trigger_condition,
+            "anchor_date": anchor_date,
+            "net_days": net_days,
+            "due_date": due_date,
+            "note": payload.note,
+        }
+    )
+
+    await db.commission_claims.insert_one(installment_1)
+    installment_1.pop("_id", None)
+    plan = [installment_1]
+
+    for i, trig in enumerate(payload.subsequent_trigger_conditions, start=2):
+        pending = _empty_claim_shell(case, "installment", user)
+        pending.update(
+            {
+                "status": "pending_trigger",
+                "claimed_amount": None,
+                "claim_currency": currency,
+                "contract_currency": currency,
+                "installment_number": i,
+                "installment_total": payload.installment_total,
+                "trigger_condition": trig,
+            }
+        )
+        await db.commission_claims.insert_one(pending)
+        pending.pop("_id", None)
+        plan.append(pending)
+
+    return {"plan": plan}
+
+
+@router.post("/commission/claims/{claim_id}/raise-installment")
+async def raise_next_installment(
+    claim_id: str,
+    payload: RaiseNextInstallmentRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Raises installment 2..N. Never auto-raised: satisfying the trigger    only stamps trigger_met_at and surfaces the prompt (see progress_case    and the aging backstop below) -- this endpoint is the counsellor's    explicit action, and it re-resolves both the amount ceiling and the    aging anchor fresh, never trusting stale values from plan-creation time.    """
+    q = {"id": claim_id, "tenant_id": user["tenant_id"]}
+    claim = await db.commission_claims.find_one(q, {"_id": 0})
+
+    if not claim:
+        raise HTTPException(404, "Claim not found")
+
+    if claim["claim_type"] != "installment":
+        raise HTTPException(400, "This endpoint only raises installment claims")
+
+    if claim["status"] != "pending_trigger":
+        raise HTTPException(
+            409,
+            f"Claim is not pending_trigger (current status: {claim['status']})",
+        )
+
+    if not claim.get("trigger_met_at"):
+        raise HTTPException(400, "Cannot raise: trigger_condition has not been met yet")
+
+    case = await db.commission_cases.find_one(
+        {"id": claim["case_id"], "tenant_id": user["tenant_id"]},
+        {"_id": 0},
+    )
+
+    if not case:
+        raise HTTPException(404, "Case not found")
+
+    if not case.get("expected_commission"):
+        raise HTTPException(400, "Cannot raise: case has no expected_commission")
+
+    # Headroom (I3): the ceiling as it stands NOW (disruption events may
+    # have moved it since the plan was created), minus every non-voided
+    # installment claim's claimed_amount on this case (this claim excluded,
+    # since it has none yet). Never silently clamp -- a breach is a 400.
+    ceiling = case["expected_commission"]["amount"]
+    other_installments = await db.commission_claims.find(
+        {
+            "case_id": claim["case_id"],
+            "tenant_id": user["tenant_id"],
+            "claim_type": "installment",
+            "status": {"$ne": "voided"},
+            "id": {"$ne": claim_id},
+        },
+        {"_id": 0, "claimed_amount": 1},
+    ).to_list(100)
+    already_claimed = sum(
+        (c["claimed_amount"] or {}).get("amount", 0)
+        for c in other_installments
+    )
+    headroom = ceiling - already_claimed
+
+    if payload.claimed_amount > headroom:
+        raise HTTPException(
+            400,
+            f"Claimed amount {payload.claimed_amount} exceeds remaining headroom {headroom} "
+            f"(ceiling {ceiling} minus already-claimed {already_claimed})",
+        )
+
+    now = now_iso()
+    currency = case["expected_commission"]["currency"]
+    terms = case["expected_commission"].get("contracted_payment_terms") or {"net_days": 60}
+    net_days = terms.get("net_days", 60)
+    anchor_date = _resolve_installment_anchor_date(case, claim["trigger_condition"])
+    due_date = _add_days(anchor_date, net_days)
+
+    await db.commission_claims.update_one(
+        q,
+        {
+            "$set": {
+                "status": "raised",
+                "claimed_amount": {
+                    "amount": payload.claimed_amount,
+                    "currency": currency,
+                },
+                "anchor_type": claim["trigger_condition"],
+                "anchor_date": anchor_date,
+                "net_days": net_days,
+                "due_date": due_date,
+                "raised_at": now,
+                "note": payload.note,
+                "updated_at": now,
+            }
+        },
+    )
+
+    return await db.commission_claims.find_one(q, {"_id": 0})
 
 
 @router.post("/commission/claims/{claim_id}/write-off")
@@ -530,6 +829,28 @@ def _recompute_aging(claim: dict, now: str) -> dict:
     return updates
 
 
+async def _backstop_check_trigger(claim: dict, tenant_id: str) -> dict:
+    """I5: trigger evaluation is primarily event-driven (progress_case    stamps trigger_met_at the moment the matching stage is written). This    is only the lazy backstop, same pattern as aging -- catches a    pending_trigger claim whose case already has the relevant date    recorded but trigger_met_at was never stamped for some reason. Never    raises the claim itself; only stamps the flag, exactly like the event-    driven path does.    """
+    if claim["status"] != "pending_trigger" or claim.get("trigger_met_at"):
+        return {}
+
+    date_field = TRIGGER_TO_DATE_FIELD.get(claim.get("trigger_condition"))
+
+    if not date_field:
+        return {}
+
+    case = await db.commission_cases.find_one(
+        {"id": claim["case_id"], "tenant_id": tenant_id},
+        {"_id": 0, date_field: 1},
+    )
+
+    if case and case.get(date_field):
+        now = now_iso()
+        return {"trigger_met_at": now, "updated_at": now}
+
+    return {}
+
+
 async def _get_and_age_claim(claim_id: str, tenant_id: str) -> Optional[dict]:
     claim = await db.commission_claims.find_one(
         {"id": claim_id, "tenant_id": tenant_id},
@@ -539,7 +860,10 @@ async def _get_and_age_claim(claim_id: str, tenant_id: str) -> Optional[dict]:
     if not claim:
         return None
 
-    updates = _recompute_aging(claim, now_iso())
+    updates = await _backstop_check_trigger(claim, tenant_id) or _recompute_aging(
+        claim,
+        now_iso(),
+    )
 
     if updates:
         await db.commission_claims.update_one(
@@ -578,12 +902,18 @@ async def list_claims(
     if status:
         q["status"] = status
 
-    claims = await db.commission_claims.find(q, {"_id": 0}).sort("created_at", -1).to_list(500)
+    claims = await db.commission_claims.find(q, {"_id": 0}).sort(
+        "created_at",
+        -1,
+    ).to_list(500)
     now = now_iso()
     aged = []
 
     for c in claims:
-        updates = _recompute_aging(c, now)
+        updates = await _backstop_check_trigger(
+            c,
+            user["tenant_id"],
+        ) or _recompute_aging(c, now)
 
         if updates:
             await db.commission_claims.update_one(
@@ -629,7 +959,10 @@ def _apply_reconciliation(claim: dict, gross_amount: float, deductions: list) ->
 
     else:
         set_fields["status"] = "reconciled_with_deductions" if deductions else "reconciled"
-        set_fields["tolerance_absorbed"] = {"amount": round(residual, 2), "currency": currency}
+        set_fields["tolerance_absorbed"] = {
+            "amount": round(residual, 2),
+            "currency": currency,
+        }
 
     return set_fields
 
@@ -678,7 +1011,10 @@ async def create_remittance(
 
 
 @router.get("/commission/remittances/{remittance_id}")
-async def get_remittance(remittance_id: str, user: dict = Depends(get_current_user)):
+async def get_remittance(
+    remittance_id: str,
+    user: dict = Depends(get_current_user),
+):
     r = await db.remittances.find_one(
         {"id": remittance_id, "tenant_id": user["tenant_id"]},
         {"_id": 0},
@@ -704,7 +1040,10 @@ async def list_remittances(
     if status:
         q["status"] = status
 
-    return await db.remittances.find(q, {"_id": 0}).sort("received_date", -1).to_list(500)
+    return await db.remittances.find(q, {"_id": 0}).sort(
+        "received_date",
+        -1,
+    ).to_list(500)
 
 
 @router.post("/commission/remittances/{remittance_id}/lines")
@@ -739,17 +1078,26 @@ async def add_remittance_line(
             raise HTTPException(404, f"Claim not found: {line_payload.claim_id}")
 
         if claim["status"] in TERMINAL_CLAIM_STATUSES:
-            raise HTTPException(409, f"Claim {line_payload.claim_id} is already closed; cannot allocate a payment line to it")
+            raise HTTPException(
+                409,
+                f"Claim {line_payload.claim_id} is already closed; cannot allocate a payment line to it",
+            )
 
         # Cross-partner allocation is an entry error, not a feature.
         if claim["payer_partner_id"] != remittance["partner_id"]:
-            raise HTTPException(400, f"Claim {line_payload.claim_id}'s payer_partner_id does not match the remittance's partner_id")
+            raise HTTPException(
+                400,
+                f"Claim {line_payload.claim_id}'s payer_partner_id does not match the remittance's partner_id",
+            )
 
         sum_deductions = sum(d.amount for d in line_payload.deductions)
         net_amount = line_payload.gross_amount - sum_deductions
 
         if line_payload.line_type in ("commission", "bonus") and net_amount < 0:
-            raise HTTPException(400, f"net_amount cannot be negative for a commission/bonus line (claim {line_payload.claim_id})")
+            raise HTTPException(
+                400,
+                f"net_amount cannot be negative for a commission/bonus line (claim {line_payload.claim_id})",
+            )
 
         line = {
             "id": str(uuid.uuid4()),
@@ -781,7 +1129,10 @@ async def add_remittance_line(
     tol = _tolerance(remittance["received_amount"])
 
     if already_allocated + batch_net_total > remittance["received_amount"] + tol:
-        raise HTTPException(400, "This batch would allocate more than the remittance's received_amount")
+        raise HTTPException(
+            400,
+            "This batch would allocate more than the remittance's received_amount",
+        )
 
     for claim_id, _line, recon_updates in prepared:
         await db.commission_claims.update_one(
@@ -791,11 +1142,18 @@ async def add_remittance_line(
 
     new_lines = [line for _cid, line, _r in prepared]
     new_allocated = already_allocated + batch_net_total
-    new_status = "fully_allocated" if abs(new_allocated - remittance["received_amount"]) <= tol else "partially_allocated"
+    new_status = (
+        "fully_allocated"
+        if abs(new_allocated - remittance["received_amount"]) <= tol
+        else "partially_allocated"
+    )
 
     await db.remittances.update_one(
         {"id": remittance_id, "tenant_id": user["tenant_id"]},
-        {"$push": {"lines": {"$each": new_lines}}, "$set": {"status": new_status, "updated_at": now}},
+        {
+            "$push": {"lines": {"$each": new_lines}},
+            "$set": {"status": new_status, "updated_at": now},
+        },
     )
 
     return await db.remittances.find_one(
