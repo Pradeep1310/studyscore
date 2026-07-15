@@ -1,0 +1,57 @@
+@router.post("/commission/claims/{claim_id}/payment")
+async def record_single_claim_payment(
+    claim_id: str,
+    payload: SingleClaimPaymentRequest,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    """Thin convenience: creates a single-line remittance under the hood.
+
+    Both this and the full POST /commission/remittances + .../lines path
+    write to exactly one model -- there is no separate payment record type.
+    """
+    claim = await db.commission_claims.find_one(
+        {"id": claim_id, "tenant_id": user["tenant_id"]},
+        {"_id": 0},
+    )
+
+    if not claim:
+        raise HTTPException(404, "Claim not found")
+
+    now = now_iso()
+    net_amount = payload.gross_amount - sum(d.amount for d in payload.deductions)
+
+    remittance_doc = {
+        "id": str(uuid.uuid4()),
+        "tenant_id": user["tenant_id"],
+        "partner_id": claim["payer_partner_id"],
+        "remittance_reference": payload.remittance_reference,
+        "received_amount": net_amount,
+        "received_currency": payload.received_currency,
+        "received_date": payload.received_date or now,
+        "firc_reference": None,
+        "purpose_code": None,
+        "fx_rate_applied": None,
+        "fx_rate_source": None,
+        "statement_file_ref": None,
+        "status": "unallocated",
+        "lines": [],
+        "created_at": now,
+        "updated_at": now,
+        "created_by": user["id"],
+    }
+
+    await db.remittances.insert_one(remittance_doc)
+    remittance_doc.pop("_id", None)
+
+    line_payload = RemittanceLinesBatchCreate(
+        lines=[
+            RemittanceLineCreate(
+                claim_id=claim_id,
+                line_type="commission",
+                gross_amount=payload.gross_amount,
+                deductions=payload.deductions,
+            )
+        ]
+    )
+
+    return await add_remittance_line(remittance_doc["id"], line_payload, user)
