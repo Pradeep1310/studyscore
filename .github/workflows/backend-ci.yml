@@ -1,0 +1,36 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+jobs:
+  compile-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      # Fail-fast guard: a syntax/indentation error anywhere under backend/
+      # stops the build HERE, on GitHub, with a file+line number -- never
+      # again as a silent crash on Render after a deploy already succeeded.
+      - name: Compile check (syntax/indentation errors fail the build)
+        run: python -m compileall -q backend
+
+      - name: Run backend test suite
+        working-directory: backend
+        run: python -m pytest tests/ -v
