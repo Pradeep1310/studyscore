@@ -22,6 +22,7 @@ from .public import router as public_router
 from .billing import router as billing_router
 from .health import router as health_router
 from .commission import router as commission_router
+from .commission_claims import router as commission_claims_router
 
 
 api = APIRouter(prefix="/api")
@@ -46,6 +47,7 @@ api.include_router(public_router)
 api.include_router(billing_router)
 api.include_router(health_router)
 api.include_router(commission_router)
+api.include_router(commission_claims_router)
 
 
 __all__ = ["api"]
