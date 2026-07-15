@@ -91,6 +91,7 @@ async def create_partner(
 
     await db.partners.insert_one(doc)
     doc.pop("_id", None)
+
     return doc
 
 
@@ -220,14 +221,31 @@ async def list_rate_cards(
     if program_level:
         q["program_level"] = program_level
 
-    cards = await db.rate_cards.find(q, {"_id": 0}).sort("effective_from", -1).to_list(1000)
+    cards = await db.rate_cards.find(q, {"_id": 0}).sort(
+        "effective_from",
+        -1,
+    ).to_list(1000)
+
     return cards
+
 
 @router.post("/commission/rate-cards")
 async def create_rate_card(
     payload: RateCardCreate,
     user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
+    # partner_id is mandatory on the model, but a typo'd id would still mint
+    # a rate card no case could ever resolve against -- the same dead-code
+    # problem as a nullable partner_id, just in a new shape. Validate it
+    # references a real partner in this tenant, same as case creation does.
+    partner = await db.partners.find_one(
+        {"id": payload.partner_id, "tenant_id": user["tenant_id"]},
+        {"_id": 0},
+    )
+
+    if not partner:
+        raise HTTPException(404, "Partner not found")
+
     now = now_iso()
     effective_from = payload.effective_from or now
 
@@ -312,7 +330,7 @@ async def update_rate_card(
 
 async def resolve_rate_card(
     tenant_id: str,
-    partner_id: Optional[str],
+    partner_id: str,  # always a real id now -- both cases and rate cards require one
     university_id: str,
     program_level: str,
     intake: Optional[str],
@@ -567,6 +585,11 @@ async def log_disruption_event(
             "old_intake": case["intake"],
             "new_intake": payload.new_intake,
             "old_rate_card_id": case.get("rate_card_id"),
+            # A missing rate and a live expected_commission at once is a
+            # contradictory state. Preserve the prior figure here, in
+            # history, rather than leaving it live on the case once it may
+            # no longer be valid for the new intake.
+            "old_expected_commission": case.get("expected_commission"),
         }
 
         new_rate = await resolve_rate_card(
@@ -582,17 +605,19 @@ async def log_disruption_event(
         set_fields["student_journey_stage"] = "offer"
         set_fields["rate_card_id"] = new_rate["id"] if new_rate else None
         set_fields["rate_missing"] = new_rate is None
-
-        if new_rate and case.get("fee_base"):
-            terms = (case.get("expected_commission") or {}).get(
-                "contracted_payment_terms",
-                {"net_days": 60, "anchor": "claim_raised"},
-            )
-            set_fields["expected_commission"] = _compute_expected_commission(
-                new_rate,
-                case["fee_base"],
-                terms,
-            )
+        terms = (case.get("expected_commission") or {}).get(
+            "contracted_payment_terms",
+            {"net_days": 60, "anchor": "claim_raised"},
+        )
+        # Always recompute, never leave the old value live: _compute_expected_commission
+        # already returns None for a percentage rate with no fee_base, so this
+        # one line correctly covers "no new rate", "flat rate", "percentage rate
+        # with a fee_base", and "percentage rate with no fee_base yet" alike.
+        set_fields["expected_commission"] = (
+            _compute_expected_commission(new_rate, case.get("fee_base"), terms)
+            if new_rate
+            else None
+        )
 
     elif payload.event_type in ("scholarship_or_discount", "partial_fee_payment"):
         if payload.new_fee_base_amount is None:
@@ -601,13 +626,39 @@ async def log_disruption_event(
                 f"new_fee_base_amount is required for {payload.event_type}",
             )
 
-        old_fee_base = case.get("fee_base") or {
-            "amount": 0,
-            "currency": "USD",
-        }
+        old_fee_base = case.get("fee_base")
+
+        if old_fee_base:
+            currency = old_fee_base["currency"]
+        else:
+            # Money code must never guess a currency. With no prior fee_base
+            # to inherit from, fall back to the resolved rate card's
+            # currency; if there is no rate card either, require the caller
+            # to state one explicitly rather than silently defaulting.
+            currency = None
+
+            if case.get("rate_card_id"):
+                rate_card_for_currency = await db.rate_cards.find_one(
+                    {"id": case["rate_card_id"]},
+                    {"_id": 0},
+                )
+
+                if rate_card_for_currency:
+                    currency = rate_card_for_currency["currency"]
+
+            if currency is None:
+                if payload.new_fee_base_currency:
+                    currency = payload.new_fee_base_currency
+                else:
+                    raise HTTPException(
+                        400,
+                        "No prior fee_base and no rate card to infer a currency "
+                        "from -- pass new_fee_base_currency explicitly.",
+                    )
+
         new_fee_base = {
             "amount": payload.new_fee_base_amount,
-            "currency": old_fee_base["currency"],
+            "currency": currency,
         }
 
         event["meta"] = {
