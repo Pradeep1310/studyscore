@@ -43,7 +43,18 @@ class PartnerRiskFlagRequest(BaseModel):
 
 
 class RateCardCreate(BaseModel):
-    partner_id: Optional[str] = None
+    # partner_id is REQUIRED, not nullable. It used to allow None to mean
+    # "direct" — that meaning is obsolete now that institution_direct
+    # partner records exist for every direct relationship. Keeping it
+    # nullable would let a partner-specific rate silently fall back to a
+    # generic one with no partner attached, producing a confidently wrong
+    # expected_commission instead of an honest rate_missing=True. The
+    # intake dimension gets a None fallback because intake is a detail
+    # inside one negotiation; partner_id does not, because the partner is
+    # the counterparty itself and terms never transfer across
+    # counterparties. Mandatory partner_id also simplifies CSV import: no
+    # ambiguous blank-partner row to interpret.
+    partner_id: str
     university_id: str
     university_name: str
     program_level: Literal["bachelors", "masters", "diploma", "phd", "other"]
@@ -99,3 +110,9 @@ class DisruptionEventRequest(BaseModel):
     note: Optional[str] = None
     new_intake: Optional[str] = None
     new_fee_base_amount: Optional[float] = None
+    # Only used as a last-resort currency source for scholarship_or_discount /
+    # partial_fee_payment when there is neither a prior fee_base nor a
+    # resolved rate card to inherit a currency from. Money code must never
+    # guess a currency, so this is required input in that narrow case, not a
+    # default.
+    new_fee_base_currency: Optional[str] = None
