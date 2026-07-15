@@ -15,12 +15,23 @@ jobs:
   compile-and-test:
     runs-on: ubuntu-latest
 
+    # core/config.py fails fast on missing required env vars by design (see
+    # its own docstring). These are dummy values for the test run only --
+    # the test suite never makes a real Mongo/Anthropic call, `db` is
+    # monkeypatched to an in-memory fake in tests/conftest.py, but the
+    # config module still needs these names to exist to import at all.
+    env:
+      MONGO_URL: "mongodb://localhost:27017"
+      DB_NAME: "ci_test_db"
+      JWT_SECRET: "ci-test-secret-not-used-for-anything-real"
+      ANTHROPIC_API_KEY: "ci-test-key-not-used-for-anything-real"
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Install dependencies
         run: pip install -r backend/requirements.txt
