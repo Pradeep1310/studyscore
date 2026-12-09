@@ -37,7 +37,7 @@ function InviteModal({ open, onClose, onCreated }) {
         <select className="input-flat mt-1 mb-5" value={form.role} onChange={set("role")} data-testid="invite-role">
           {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
-        "flex justify-end gap-2">
+        <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
           <button type="submit" className="btn-primary" data-testid="invite-submit">Add</button>
         </div>
@@ -76,8 +76,8 @@ export default function Team() {
 
   return (
     <Layout>
-      "px-4 sm:px-10 py-10 max-w-7xl">
-        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
+      <div className="px-4 sm:px-10 py-10 max-w-7xl">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Operations · Team</div>
             <h1 className="font-serif text-4xl sm:text-5xl font-light">Counsellor productivity</h1>
