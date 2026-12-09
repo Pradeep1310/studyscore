@@ -29,6 +29,8 @@ def test_rate_card_requires_partner_id(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
     assert r.status_code == 422
@@ -46,6 +48,8 @@ def test_rate_card_rejects_nonexistent_partner(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
     assert r.status_code == 404
@@ -65,6 +69,8 @@ def test_rate_card_auto_close_cascade(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
     assert r1.status_code == 200
@@ -81,6 +87,8 @@ def test_rate_card_auto_close_cascade(client):
             "rate_type": "percentage",
             "rate_value": 18,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
     assert r2.status_code == 200
@@ -104,6 +112,8 @@ def test_case_resolves_rate_and_computes_percentage_commission(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
 
@@ -203,6 +213,8 @@ def test_flat_amount_rate_needs_no_fee_base(client):
             "rate_type": "flat_amount",
             "rate_value": 500,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
 
@@ -238,6 +250,8 @@ def test_deferral_recomputes_rate_and_preserves_history(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
     client.post(
@@ -251,6 +265,8 @@ def test_deferral_recomputes_rate_and_preserves_history(client):
             "rate_type": "percentage",
             "rate_value": 20,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
 
@@ -302,6 +318,8 @@ def test_deferral_to_unresolvable_intake_clears_expected_commission(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
 
@@ -407,6 +425,8 @@ def test_currency_inherits_from_rate_card_when_no_prior_fee_base(client):
             "rate_type": "percentage",
             "rate_value": 15,
             "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "none",
         },
     )
 
@@ -494,3 +514,235 @@ def test_currency_accepts_explicit_currency_when_unresolvable(client):
     )
     assert r.status_code == 200
     assert r.json()["fee_base"]["currency"] == "INR"
+
+
+# --- Item 15: rate card tax/commission-base fields -------------------------
+
+
+def test_commission_base_and_tax_treatment_required(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+        },
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_capped_amount_requires_base_cap_amount(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "capped_amount",
+            "tax_treatment": "none",
+        },
+    )
+    assert r.status_code == 400, r.text
+    assert "base_cap_amount" in r.text
+
+
+def test_base_cap_amount_rejected_when_not_capped(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "base_cap_amount": 5000,
+            "tax_treatment": "none",
+        },
+    )
+    assert r.status_code == 400, r.text
+
+
+def test_capped_amount_caps_base_before_rate_applied(client):
+    partner = _make_partner(client)
+    client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "intake": "2026-02",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "capped_amount",
+            "base_cap_amount": 10000,
+            "tax_treatment": "none",
+        },
+    )
+    case = client.post(
+        "/commission/cases",
+        json={
+            "student_id": "stu-1",
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_type": "Bachelor of IT",
+            "program_level": "bachelors",
+            "intake": "2026-02",
+            "payer_partner_id": partner["id"],
+            "claim_chain": "aggregator",
+            "fee_base": {"amount": 20000, "currency": "AUD"},
+        },
+    ).json()
+    # base capped at 10000, 15% of 10000 = 1500, not 15% of 20000 = 3000
+    assert case["expected_commission"]["amount"] == 1500.0
+    assert case["expected_commission"]["base_used"] == 10000.0
+
+
+def test_commission_cap_amount_caps_after_rate_applied(client):
+    partner = _make_partner(client)
+    client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "intake": "2026-02",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "full_program_tuition",
+            "commission_cap_amount": 2000,
+            "tax_treatment": "none",
+        },
+    )
+    case = client.post(
+        "/commission/cases",
+        json={
+            "student_id": "stu-1",
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_type": "Bachelor of IT",
+            "program_level": "bachelors",
+            "intake": "2026-02",
+            "payer_partner_id": partner["id"],
+            "claim_chain": "aggregator",
+            "fee_base": {"amount": 20000, "currency": "AUD"},
+        },
+    ).json()
+    # 15% of 20000 = 3000, capped at 2000
+    assert case["expected_commission"]["amount"] == 2000.0
+
+
+def test_vat_requires_override(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "vat",
+        },
+    )
+    assert r.status_code == 400, r.text
+
+
+def test_vat_rejects_implausible_typo(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "vat",
+            "tax_rate_override": 185,
+        },
+    )
+    assert r.status_code == 400, r.text
+    assert "exceeds the maximum" in r.text
+
+
+def test_vat_rejects_zero(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "vat",
+            "tax_rate_override": 0,
+        },
+    )
+    assert r.status_code == 400, r.text
+
+
+def test_vat_accepts_valid_rate(client):
+    partner = _make_partner(client)
+    r = client.post(
+        "/commission/rate-cards",
+        json={
+            "partner_id": partner["id"],
+            "university_id": "uni-1",
+            "university_name": "Deakin",
+            "program_level": "bachelors",
+            "rate_type": "percentage",
+            "rate_value": 15,
+            "currency": "AUD",
+            "commission_base": "first_year_tuition",
+            "tax_treatment": "vat",
+            "tax_rate_override": 18.5,
+        },
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["tax_rate_override"] == 18.5
+
+
+def test_legacy_rate_card_without_tax_fields_still_computes(client):
+    # Simulate a pre-existing rate card doc that predates these fields
+    # entirely (no commission_base/base_cap_amount/commission_cap_amount/
+    # tax_treatment/tax_rate_override keys at all) going through
+    # _compute_expected_commission -- must behave exactly as before.
+    import routes.commission as commission_module
+
+    rate_card = {
+        "id": "legacy-1",
+        "rate_type": "percentage",
+        "rate_value": 15,
+        "currency": "AUD",
+    }
+    fee_base = {"amount": 20000, "currency": "AUD"}
+    result = commission_module._compute_expected_commission(rate_card, fee_base, {})
+    assert result["amount"] == 3000.0
