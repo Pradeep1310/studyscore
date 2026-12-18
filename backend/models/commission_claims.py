@@ -2,7 +2,7 @@
 
 from typing import Literal, Optional, List
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 DeductionCategory = Literal[
@@ -68,7 +68,7 @@ class RaiseInstallmentPlanRequest(BaseModel):
     immutable afterward (a wrong plan is voided, never edited).
     """
 
-    claimed_amount: float  # installment 1's own amount, manually entered
+    claimed_amount: float = Field(gt=0)  # installment 1's own amount, manually entered
     trigger_condition: TriggerCondition  # installment 1's OWN trigger (e.g. census_p1)
     installment_total: int  # total plan size, must be >= 2
     subsequent_trigger_conditions: List[TriggerCondition]  # for installments 2..N, len == installment_total - 1
@@ -81,12 +81,12 @@ class RaiseNextInstallmentRequest(BaseModel):
     a fixed split -- and re-validated against current headroom.
     """
 
-    claimed_amount: float
+    claimed_amount: float = Field(gt=0)
     note: Optional[str] = None
 
 
 class RaiseClawbackClaimRequest(BaseModel):
-    claimed_amount: float  # sign-normalized to negative server-side regardless of input sign
+    claimed_amount: float = Field(gt=0)  # sign-normalized to negative server-side regardless of input sign
     note: str
 
 
@@ -105,7 +105,7 @@ class SetDelayReasonRequest(BaseModel):
 
 class DeductionInput(BaseModel):
     category: DeductionCategory
-    amount: float
+    amount: float = Field(gt=0)
     reference: Optional[str] = None
     note: Optional[str] = None
 
@@ -113,12 +113,12 @@ class DeductionInput(BaseModel):
 class RemittanceCreate(BaseModel):
     partner_id: str
     remittance_reference: Optional[str] = None
-    received_amount: float
+    received_amount: float = Field(gt=0)
     received_currency: str
     received_date: Optional[str] = None
     firc_reference: Optional[str] = None
     purpose_code: Optional[str] = None
-    fx_rate_applied: Optional[float] = None
+    fx_rate_applied: Optional[float] = Field(default=None, gt=0)
     fx_rate_source: Optional[str] = None
     statement_file_ref: Optional[str] = None
 
@@ -126,7 +126,7 @@ class RemittanceCreate(BaseModel):
 class RemittanceLineCreate(BaseModel):
     claim_id: str
     line_type: LineType
-    gross_amount: float
+    gross_amount: float  # sign rules per line_type enforced in route
     deductions: List[DeductionInput] = []
 
 
@@ -147,7 +147,7 @@ class SingleClaimPaymentRequest(BaseModel):
     hood, so both this and the full remittance path write to one model.
     """
 
-    gross_amount: float
+    gross_amount: float = Field(gt=0)
     received_currency: str
     received_date: Optional[str] = None
     deductions: List[DeductionInput] = []

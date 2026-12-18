@@ -1,6 +1,6 @@
 """Request/response models for the Commission Case Platform."""
 from typing import Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 class ContactCreate(BaseModel):
     name: Optional[str] = None
     email: Optional[str] = None
@@ -75,7 +75,7 @@ class RateCardCreate(BaseModel):
     program_level: Literal["bachelors", "masters", "diploma", "phd", "other"]
     intake: Optional[str] = None
     rate_type: Literal["percentage", "flat_amount"]
-    rate_value: float
+    rate_value: float = Field(gt=0)
     currency: str = "USD"
     effective_from: Optional[str] = None
     effective_to: Optional[str] = None
@@ -86,8 +86,8 @@ class RateCardCreate(BaseModel):
     # routes/commission.py's _validate_base_cap / _validate_tax_rate_override,
     # not here, because the condition is cross-field.
     commission_base: CommissionBase
-    base_cap_amount: Optional[float] = None
-    commission_cap_amount: Optional[float] = None
+    base_cap_amount: Optional[float] = Field(default=None, gt=0)
+    commission_cap_amount: Optional[float] = Field(default=None, gt=0)
     tax_treatment: TaxTreatment
     tax_rate_override: Optional[float] = None
 class RateCardUpdate(BaseModel):
@@ -106,7 +106,7 @@ class RateCardUpdate(BaseModel):
     tax_treatment: Optional[TaxTreatment] = None
     tax_rate_override: Optional[float] = None
 class FeeBase(BaseModel):
-    amount: float
+    amount: float = Field(gt=0)
     currency: str = "USD"
 class CommissionCaseCreate(BaseModel):
     student_id: str
