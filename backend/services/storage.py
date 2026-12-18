@@ -3,7 +3,7 @@
 Design: single `StorageDriver` Protocol so the same call sites work whether
 we're on local disk, AWS S3, or Cloudflare R2. Today we ship `LocalDiskDriver`
 which writes to `/app/backend/uploads/` and mints HMAC-signed short-lived
-URLs served by `routes/uploads.py`. Flip via env `STORAGE_DRIVER=s3` (future).
+URLs served by `routes/uploads.py`. Flip via env `STORAGE_DRIVER=s3` (AWS S3 or Cloudflare R2).
 
 Contract:
     generate_presigned_upload(tenant_id, filename, content_type, size) →
@@ -231,6 +231,89 @@ class LocalDiskDriver:
         return p
 
 
+# --- S3-compatible implementation (AWS S3 / Cloudflare R2) -----------
+
+class S3Driver:
+    """Presigned PUT/GET against any S3-compatible bucket.
+
+    Env: S3_BUCKET (required), S3_REGION (default ap-south-1),
+    S3_ENDPOINT_URL (R2: https://<account>.r2.cloudflarestorage.com),
+    S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY (or AWS_* equivalents;
+    omit both to use the instance/task IAM role on AWS).
+    """
+
+    def __init__(self, bucket=None, region=None, endpoint_url=None, client=None):
+        self.bucket = bucket or os.environ.get("S3_BUCKET", "")
+        if not self.bucket:
+            raise RuntimeError("STORAGE_DRIVER=s3 requires S3_BUCKET")
+        self.region = region or os.environ.get("S3_REGION") or os.environ.get("AWS_REGION") or "ap-south-1"
+        self.endpoint_url = endpoint_url or os.environ.get("S3_ENDPOINT_URL") or None
+        if client is not None:
+            self._client = client
+        else:
+            try:
+                import boto3
+                from botocore.config import Config
+            except ImportError as exc:
+                raise RuntimeError("STORAGE_DRIVER=s3 requires boto3") from exc
+            kwargs = {"region_name": self.region,
+                      "config": Config(signature_version="s3v4")}
+            if self.endpoint_url:
+                kwargs["endpoint_url"] = self.endpoint_url
+            key = os.environ.get("S3_ACCESS_KEY_ID") or os.environ.get("AWS_ACCESS_KEY_ID")
+            secret = os.environ.get("S3_SECRET_ACCESS_KEY") or os.environ.get("AWS_SECRET_ACCESS_KEY")
+            if bool(key) != bool(secret):
+                raise RuntimeError("Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither (IAM role)")
+            if key:
+                kwargs.update(aws_access_key_id=key, aws_secret_access_key=secret)
+            self._client = boto3.client("s3", **kwargs)
+
+    def _new_object_key(self, tenant_id, filename):
+        now = datetime.now(timezone.utc)
+        return f"{tenant_id}/{now.year:04d}/{now.month:02d}/{uuid.uuid4().hex[:12]}-{_safe_filename(filename)}"
+
+    @staticmethod
+    def _check_tenant(object_key, tenant_id):
+        if ".." in object_key or not object_key.startswith(f"{tenant_id}/"):
+            raise ValueError("Invalid object_key for tenant")
+
+    def generate_presigned_upload(self, *, tenant_id, filename, content_type, size):
+        if size <= 0 or size > MAX_FILE_SIZE_BYTES:
+            raise ValueError(f"File size must be 1..{MAX_FILE_SIZE_BYTES} bytes")
+        if content_type not in ALLOWED_CONTENT_TYPES:
+            raise ValueError(f"Unsupported content_type: {content_type}")
+        object_key = self._new_object_key(tenant_id, filename)
+        url = self._client.generate_presigned_url(
+            "put_object",
+            Params={"Bucket": self.bucket, "Key": object_key, "ContentType": content_type},
+            ExpiresIn=UPLOAD_TTL_SECONDS)
+        return {"upload_url": url, "object_key": object_key,
+                "expires_at": int(time.time()) + UPLOAD_TTL_SECONDS,
+                "method": "PUT", "headers": {"Content-Type": content_type},
+                "max_size_bytes": MAX_FILE_SIZE_BYTES}
+
+    def generate_presigned_download(self, *, object_key, tenant_id, filename=None):
+        self._check_tenant(object_key, tenant_id)
+        params = {"Bucket": self.bucket, "Key": object_key}
+        if filename:
+            params["ResponseContentDisposition"] = f'inline; filename="{_safe_filename(filename)}"'
+        return self._client.generate_presigned_url("get_object", Params=params,
+                                                   ExpiresIn=DOWNLOAD_TTL_SECONDS)
+
+    def delete_object(self, object_key):
+        if ".." in object_key or object_key.startswith("/"):
+            raise ValueError("Invalid object_key")
+        self._client.delete_object(Bucket=self.bucket, Key=object_key)
+
+    def verify_uploaded(self, object_key):
+        try:
+            head = self._client.head_object(Bucket=self.bucket, Key=object_key)
+        except Exception:
+            return None
+        return {"size": head.get("ContentLength", 0),
+                "content_type": head.get("ContentType") or "application/octet-stream"}
+
+
 # --- Singleton driver -----------------------------------------------
 
 _driver: Optional[StorageDriver] = None
@@ -254,5 +337,9 @@ def get_driver() -> StorageDriver:
         logger.info("storage driver = local (root=%s)", root)
         return _driver
 
-    # Future: STORAGE_DRIVER=s3 → return S3Driver(...)
-    raise RuntimeError(f"Unknown STORAGE_DRIVER: {kind}")
+    if kind == "s3":
+        _driver = S3Driver()
+        logger.info("storage driver = s3 (bucket=%s endpoint=%s)",
+                    _driver.bucket, _driver.endpoint_url or "aws")
+        return _driver
+    raise RuntimeError(f"Unknown STORAGE_DRIVER: {kind} (use local|s3)")

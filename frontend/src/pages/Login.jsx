@@ -110,7 +110,7 @@ export default function Login() {
           {tab === "mobile" && <MobileLogin />}
 
           <div className="mt-6 text-sm text-ink-700">
-            New agency? <Link to="/signup" className="text-brand font-medium hover:underline" data-testid="signup-link">Start your free trial →</Link>
+            <Link to="/forgot-password" className="text-brand font-medium hover:underline" data-testid="login-forgot-password-link">Forgot password?</Link><br />New agency? <Link to="/signup" className="text-brand font-medium hover:underline" data-testid="signup-link">Start your free trial →</Link>
           </div>
 
         </div>

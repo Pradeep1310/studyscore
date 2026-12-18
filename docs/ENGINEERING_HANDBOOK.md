@@ -366,3 +366,6 @@ Before you open a PR, run through this:
 ---
 
 *End of handbook. Grep the code; when in doubt, read `server.py` and follow the trigger.*
+
+---
+**Sprint 1–3 corrections (Dec 2026, supersede stale lines above):** server.py is modularised (routes/core/services/models); Google+Meta ads workers start at startup (ADS_WORKERS_ENABLED kill-switch) after consent capture/withdrawal + minor gates; commission platform has an owner/manager UI at /commission with Decimal money math; object storage is S3/R2 via STORAGE_DRIVER=s3 (see docs/STORAGE_SETUP.md), local disk dev-only; super_admin is metadata-only (no student/commercial records via API); auto-dormancy ages hot/warm/cold to cold (30d)/lost (60d), respecting segment_locked manual overrides.

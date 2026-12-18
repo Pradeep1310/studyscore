@@ -133,6 +133,8 @@ async def update_student(student_id: str, payload: StudentUpdate, user: dict = D
     if "date_of_birth" in updates:
         updates["is_minor"] = compute_is_minor(updates["date_of_birth"])
         
+    if "segment" in updates and "segment_locked" not in updates:
+        updates["segment_locked"] = True
     updates["updated_at"] = now_iso()
     event = {"at": now_iso(), "by": user["full_name"], "event": f"Updated: {', '.join(updates.keys())}"}
     
@@ -209,7 +211,8 @@ async def kanban_move(req: KanbanMove, user: dict = Depends(get_current_user)):
         raise HTTPException(404, "Student not found")
         
     await db.students.update_one(q, {
-        "$set": {req.dimension: req.value, "updated_at": now_iso()},
+        "$set": {req.dimension: req.value, "updated_at": now_iso(),
+                 **({"segment_locked": True} if req.dimension == "segment" else {})},
         "$push": {"timeline": {
             "at": now_iso(), "by": user["full_name"],
             "event": f"Moved on Kanban: {req.dimension} → {req.value}",

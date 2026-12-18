@@ -8,3 +8,9 @@ class CreateUserRequest(BaseModel):
     email: EmailStr
     password: str
     role: Literal["manager", "counsellor", "staff"]
+
+
+class InviteUserRequest(BaseModel):
+    full_name: str
+    email: EmailStr
+    role: Literal["manager", "counsellor", "staff"]

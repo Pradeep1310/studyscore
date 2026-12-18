@@ -169,6 +169,8 @@ class FakeDB:
         self.rate_cards = FakeCollection()
         self.commission_claims = FakeCollection()
         self.remittances = FakeCollection()
+        self.password_resets = FakeCollection()
+        self.invites = FakeCollection()
 
 
 class DeterministicClock:

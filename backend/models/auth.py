@@ -38,3 +38,17 @@ class LinkPhoneSendRequest(BaseModel):
 class LinkPhoneConfirmRequest(BaseModel):
     phone: str
     code: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+class AcceptInviteRequest(BaseModel):
+    token: str
+    password: str

@@ -140,3 +140,5 @@ Add-on lines (already architectable given the schema):
 * Sponsored-university placements marketplace (natural extension of `/universities`).
 
 **Everything else in this document has been walked live under all 5 role logins with 0 console errors and 0 5xx across 15+ routes.**
+
+> **Dec 2026 update:** commission UI live for owner/manager; ads workers run consent-first; super-admin metadata-only; S3/R2 object storage supported. Recovery-rate figures above remain unproven until pilot data exists.
