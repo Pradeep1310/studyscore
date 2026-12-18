@@ -47,6 +47,7 @@ class StudentUpdate(BaseModel):
     notes: Optional[str] = None
     last_contact_at: Optional[str] = None
     date_of_birth: Optional[str] = None
+    segment_locked: Optional[bool] = None  # manual override: auto-dormancy skips
 
 
 class StudentDocumentCreate(BaseModel):

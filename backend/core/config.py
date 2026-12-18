@@ -32,7 +32,12 @@ SENDGRID_FROM = os.environ.get("SENDGRID_FROM_EMAIL", "")
 
 ENABLE_DEV_OTP_PEEK = os.environ.get("ENABLE_DEV_OTP_PEEK", "").lower() == "true"
 
-CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*").split(",")
+_DEFAULT_CORS = ["https://enrolpulse.com", "https://www.enrolpulse.com",
+                 "http://localhost:3000", "http://127.0.0.1:3000"]
+# Never wildcard with credentials: a literal "*" is dropped, safe default used.
+CORS_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGINS", "").split(",")
+                if o.strip() and o.strip() != "*"] or _DEFAULT_CORS
+FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "https://enrolpulse.com").rstrip("/")
 
 # Dev-only escape hatch; production must leave unset (fail closed).
 ALLOW_UNSIGNED_TWILIO_WEBHOOK = os.environ.get("ALLOW_UNSIGNED_TWILIO_WEBHOOK", "").lower() == "true"

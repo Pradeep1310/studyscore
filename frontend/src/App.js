@@ -22,6 +22,8 @@ import Settings from "./pages/Settings";
 import AuditLogs from "./pages/AuditLogs";
 import Billing from "./pages/Billing";
 import Commission from "./pages/Commission";
+import { PrivacyDraft, TermsDraft } from "./pages/LegalDraft";
+import { ForgotPassword, ResetPassword, AcceptInvite } from "./pages/AuthFlows";
 
 function Protected({ children, roles }) {
   const { user } = useAuth();
@@ -46,6 +48,11 @@ export default function App() {
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/accept-invite" element={<AcceptInvite />} />
+            <Route path="/privacy" element={<PrivacyDraft />} />
+            <Route path="/terms" element={<TermsDraft />} />
             <Route path="/dashboard" element={<Protected roles={["agency_owner", "counsellor", "manager", "staff"]}><Dashboard /></Protected>} />
             <Route path="/students" element={<Protected roles={["agency_owner", "counsellor", "manager", "staff"]}><Students /></Protected>} />
             <Route path="/board" element={<Protected roles={["agency_owner", "counsellor", "manager", "staff"]}><Kanban /></Protected>} />

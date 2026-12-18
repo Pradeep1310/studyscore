@@ -82,6 +82,12 @@ async def startup_bootstrap():
     else:
         logger.warning("ADS_WORKERS_ENABLED=false — ads workers not started")
 
+    try:
+        from services.dormancy import start_dormancy_worker
+        start_dormancy_worker(db)
+    except Exception:
+        logger.exception("auto-dormancy worker failed to start (non-fatal)")
+
 
 
 @app.on_event("shutdown")

@@ -20,10 +20,16 @@ def now_iso() -> str:
 
 # ---------- Tenant filters ------------------------------------------
 
+# Sprint 3 (flagged for Pradeep approval): super_admin is metadata-only.
+# An impossible tenant scope means student/commercial queries return
+# nothing (404/empty), while /admin agency+KPI endpoints (which do not use
+# this filter) keep working. Revert = return {} here again.
+SUPER_ADMIN_SCOPE = "__super_admin_metadata_only__"
+
 def tenant_filter(user: dict) -> dict:
-    """Base tenant scope. Super admin sees everything."""
+    """Base tenant scope. Super admin: metadata-only, no tenant records."""
     if user["role"] == "super_admin":
-        return {}
+        return {"tenant_id": SUPER_ADMIN_SCOPE}
     return {"tenant_id": user["tenant_id"]}
 
 
@@ -32,7 +38,7 @@ def student_query_filter(user: dict) -> dict:
 
     Counsellors may only see/mutate students where `assigned_to == user["id"]`.
     Managers, agency_owners and staff see everything in their tenant.
-    Super admins see everything across tenants.
+    Super admins see no student records (metadata-only).
     """
     q = tenant_filter(user)
     if user["role"] == "counsellor":
