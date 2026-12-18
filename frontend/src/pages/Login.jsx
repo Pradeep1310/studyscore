@@ -9,8 +9,8 @@ export default function Login() {
   const { login, loading } = useAuth();
   const nav = useNavigate();
   const [tab, setTab] = useState("email"); // 'email' | 'mobile'
-  const [email, setEmail] = useState("owner@globaledu.io");
-  const [password, setPassword] = useState("Owner@123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
 
   const submit = async (e) => {
@@ -113,14 +113,6 @@ export default function Login() {
             New agency? <Link to="/signup" className="text-brand font-medium hover:underline" data-testid="signup-link">Start your free trial →</Link>
           </div>
 
-          <div className="mt-8 p-4 border border-line rounded-sm bg-surface-alt/50">
-            <div className="text-[11px] uppercase tracking-[0.15em] text-ink-500 mb-2">Demo accounts</div>
-            <div className="text-xs text-ink-700 space-y-1 font-mono">
-              <div>owner@globaledu.io / Owner@123</div>
-              <div>counsellor@globaledu.io / Counsel@123</div>
-              <div>admin@enrol.io / Admin@123</div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

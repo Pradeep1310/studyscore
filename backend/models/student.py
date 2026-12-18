@@ -84,3 +84,9 @@ class CSVImportRequest(BaseModel):
 
 class RecoveryScoreRequest(BaseModel):
     student_id: str
+
+
+class MarketingConsentRequest(BaseModel):
+    granted: bool
+    version: Optional[str] = None
+    source: Optional[str] = "crm"

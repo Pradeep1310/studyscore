@@ -142,16 +142,14 @@ async def on_consent_withdrawal(db, student: dict) -> None:
         if not providers:
             return
 
-        ads = (student.get("ads_sync") or {})
+        # Always buffer removal for connected providers: membership flags
+        # can be stale, and a remove for a non-member is harmless.
         for provider in providers:
-            key = "google" if provider == "google_ads" else "meta"
-            currently_member = (ads.get(key) or {}).get("member", False)
-            if currently_member:
-                await _buffer(db, tenant_id, "remove", student["id"],
-                              trigger="consent_withdrawal", provider=provider)
-                logger.info(
-                    "sync_buffer +remove (consent withdrawal) student=%s tenant=%s provider=%s",
-                    student["id"], tenant_id, provider,
-                )
+            await _buffer(db, tenant_id, "remove", student["id"],
+                          trigger="consent_withdrawal", provider=provider)
+            logger.info(
+                "sync_buffer +remove (consent withdrawal) student=%s tenant=%s provider=%s",
+                student["id"], tenant_id, provider,
+            )
     except Exception:  # noqa: BLE001
         logger.exception("consent-withdrawal trigger failed (non-fatal)")

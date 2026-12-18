@@ -97,19 +97,21 @@ def normalize_phone_india_default(raw: Optional[str]) -> Optional[str]:
     return None
 
 # ---------- Student-level normalization ---------------------------
-def normalize_student(student: dict) -> NormalizationResult:
+def normalize_student(student: dict, op: str = "add") -> NormalizationResult:
     """Produce the hashed identifiers for one student document.
     Consent gating happens HERE, not at the caller, so every entry point
     (the segment-change trigger, the reconciliation job, the manual
     resync button) inherits the same rule. Consent-missing quarantine
     is a soft-fail: the record is preserved in the job's audit trail.
     """
-    if student.get("is_minor") is True:
-        return NormalizationResult(identifiers=None, quarantine_reason="under_18")
-    
-    consent = (student.get("marketing_consent") or {}).get("granted", False)
-    if not consent:
-        return NormalizationResult(identifiers=None, quarantine_reason="consent_missing")
+    # Removal must always execute: consent/minor gates guard ADD only,
+    # otherwise a withdrawn/minor student could never leave an audience.
+    if op != "remove":
+        if student.get("is_minor") is True:
+            return NormalizationResult(identifiers=None, quarantine_reason="under_18")
+        consent = (student.get("marketing_consent") or {}).get("granted", False)
+        if not consent:
+            return NormalizationResult(identifiers=None, quarantine_reason="consent_missing")
     
     identifiers: list[HashedIdentifier] = []
     email_raw = student.get("email")
@@ -139,7 +141,7 @@ def normalize_student(student: dict) -> NormalizationResult:
         
     return NormalizationResult(identifiers=None, quarantine_reason="no_email_or_phone")
 
-def normalize_batch(students: list[dict]) -> tuple[list[tuple[str, HashedIdentifier]], list[dict]]:
+def normalize_batch(students: list[dict], op: str = "add") -> tuple[list[tuple[str, HashedIdentifier]], list[dict]]:
     """Batch helper for the worker.
     Returns:
         identifiers  — list of (student_id, HashedIdentifier) tuples. A single
@@ -152,7 +154,7 @@ def normalize_batch(students: list[dict]) -> tuple[list[tuple[str, HashedIdentif
     quarantined: list[dict] = []
     
     for s in students:
-        res = normalize_student(s)
+        res = normalize_student(s, op=op)
         if res.identifiers:
             for hi in res.identifiers:
                 identifiers.append((s["id"], hi))

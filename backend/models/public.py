@@ -12,6 +12,9 @@ class PublicLeadRequest(BaseModel):
     budget_usd: Optional[int] = None
     notes: Optional[str] = None
     source: Optional[str] = "website"
+    # Explicit marketing consent. Absent/false = NOT granted; never inferred.
+    marketing_consent: bool = False
+    consent_version: Optional[str] = None
     # Anti-spam honeypot — legitimate forms leave this empty. Bots that
     # fill every input trip it and get silently 200'd without creating a lead.
     website: Optional[str] = None
