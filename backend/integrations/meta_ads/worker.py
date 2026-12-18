@@ -241,9 +241,9 @@ async def _execute_job(db, job: dict, vault: TokenVault) -> None:
     else:
         students = await db.students.find(
             {"tenant_id": tenant_id, "id": {"$in": student_ids}},
-            {"_id": 0, "id": 1, "email": 1, "phone": 1, "marketing_consent": 1},
+            {"_id": 0, "id": 1, "email": 1, "phone": 1, "marketing_consent": 1, "is_minor": 1},
         ).to_list(length=len(student_ids))
-        identifiers, quarantined = normalize_batch(students)
+        identifiers, quarantined = normalize_batch(students, op=op)
 
     if not identifiers:
         await db.audience_sync_jobs.update_one(

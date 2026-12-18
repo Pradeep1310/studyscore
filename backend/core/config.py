@@ -33,3 +33,6 @@ SENDGRID_FROM = os.environ.get("SENDGRID_FROM_EMAIL", "")
 ENABLE_DEV_OTP_PEEK = os.environ.get("ENABLE_DEV_OTP_PEEK", "").lower() == "true"
 
 CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*").split(",")
+
+# Dev-only escape hatch; production must leave unset (fail closed).
+ALLOW_UNSIGNED_TWILIO_WEBHOOK = os.environ.get("ALLOW_UNSIGNED_TWILIO_WEBHOOK", "").lower() == "true"

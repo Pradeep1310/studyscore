@@ -23,6 +23,16 @@ def _match(doc: dict, filt: dict) -> bool:
                 elif op == "$gt":
                     if not (dv is not None and dv > ov):
                         return False
+                elif op == "$in":
+                    if dv not in ov:
+                        return False
+                elif op == "$gte":
+                    if not (dv is not None and dv >= ov):
+                        return False
+                elif op == "$regex":
+                    import re as _re
+                    if not (dv and _re.search(ov, str(dv))):
+                        return False
                 elif op == "$exists":
                     if (k in doc) != ov:
                         return False
@@ -39,6 +49,16 @@ class FakeCursor:
     def __init__(self, docs):
         self.docs = list(docs)
 
+    def __aiter__(self):
+        self._iter = iter(self.docs)
+        return self
+
+    async def __anext__(self):
+        try:
+            return next(self._iter)
+        except StopIteration:
+            raise StopAsyncIteration
+
     def sort(self, field, direction=1):
         self.docs.sort(key=lambda d: d.get(field), reverse=(direction < 0))
         return self
@@ -53,13 +73,21 @@ class FakeResult:
         self.matched_count = matched_count
 
 
-def _apply_update(doc: dict, update: dict) -> None:
+def _apply_update(doc: dict, update: dict, inserting: bool = False) -> None:
+    if inserting and "$setOnInsert" in update:
+        doc.update(update["$setOnInsert"])
     if "$set" in update:
         doc.update(update["$set"])
-
     if "$push" in update:
         for k, v in update["$push"].items():
             doc.setdefault(k, []).append(v)
+    if "$addToSet" in update:
+        for k, v in update["$addToSet"].items():
+            lst = doc.setdefault(k, [])
+            values = v.get("$each", [v]) if isinstance(v, dict) else [v]
+            for value in values:
+                if value not in lst:
+                    lst.append(value)
 
 
 class FakeCollection:
@@ -80,12 +108,20 @@ class FakeCollection:
         self.docs.append(dict(doc))
         return doc
 
-    async def update_one(self, filt, update):
+    async def update_one(self, filt, update, upsert=False):
         for d in self.docs:
             if _match(d, filt):
                 _apply_update(d, update)
                 return FakeResult(modified_count=1, matched_count=1)
+        if upsert:
+            doc = {k: v for k, v in filt.items() if not isinstance(v, dict)}
+            _apply_update(doc, update, inserting=True)
+            self.docs.append(doc)
+            return FakeResult(modified_count=1, matched_count=0)
         return FakeResult(modified_count=0, matched_count=0)
+
+    async def count_documents(self, filt):
+        return sum(1 for d in self.docs if _match(d, filt))
 
     async def update_many(self, filt, update):
         matched = 0
@@ -109,6 +145,16 @@ class FakeDB:
         self.rate_cards = FakeCollection()
         self.commission_cases = FakeCollection()
         self.tenants = FakeCollection()
+        self.students = FakeCollection()
+        self.users = FakeCollection()
+        self.reminders = FakeCollection()
+        self.sync_buffer = FakeCollection()
+        self.webhook_unmatched = FakeCollection()
+        self.integration_credentials = FakeCollection()
+        self.audience_sync_jobs = FakeCollection()
+        self.oauth_states = FakeCollection()
+        self.activity_logs = FakeCollection()
+        self.reconciliation_runs = FakeCollection()
 
 
 class DeterministicClock:

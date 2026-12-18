@@ -38,9 +38,10 @@ async def public_lead_intake(tenant_slug: str, req: PublicLeadRequest):
     tenant_id = tenant["id"]
 
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    # Rate-limit key is server-owned (intake_channel), never caller source.
     recent = await db.students.count_documents({
         "tenant_id": tenant_id,
-        "source": "website",
+        "$or": [{"intake_channel": "public_webhook"}, {"source": "website"}],
         "created_at": {"$gte": cutoff},
     })
     if recent >= 60:
@@ -58,11 +59,9 @@ async def public_lead_intake(tenant_slug: str, req: PublicLeadRequest):
                  "event": "Duplicate lead submission via website (existing record retained)",
              }}},
         )
-        logger.info("public lead duplicate tenant=%s existing=%s", tenant_id, existing_dup["id"])
-        return {
-            "ok": True, "id": existing_dup["id"], "duplicate": True,
-            "message": "Thanks — we already have your details on file.",
-        }
+        logger.info("public lead duplicate tenant=%s", tenant_id)
+        # Generic ACK: do not leak existence or the existing record id.
+        return {"ok": True, "message": "Thanks — we'll be in touch shortly."}
 
     target = await route_one(tenant_id, req.country_interest or "")
 
@@ -80,15 +79,18 @@ async def public_lead_intake(tenant_slug: str, req: PublicLeadRequest):
         "stage": "inquiry",
         "notes": (req.notes or "").strip() or None,
         "source": req.source or "website",
+        "intake_channel": "public_webhook",
         "assigned_to": target["id"] if target else None,
         "assigned_to_name": target["full_name"] if target else None,
         "created_by": None,
         "created_at": now_iso(),
         "updated_at": now_iso(),
         "marketing_consent": {
-            "granted": True,
-            "granted_at": now_iso(),
+            "granted": req.marketing_consent is True,
+            "granted_at": now_iso() if req.marketing_consent is True else None,
             "source": "public_webhook",
+            "version": req.consent_version or "unspecified",
+            "recorded_at": now_iso(),
         },
         "timeline": [{
             "at": now_iso(),

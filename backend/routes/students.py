@@ -21,6 +21,7 @@ from models.student import (
     KanbanMove,
     AssignRequest,
     CSVImportRequest,
+    MarketingConsentRequest,
     compute_is_minor,
 )
 from services.dedup import find_duplicate_student, norm_email
@@ -47,7 +48,10 @@ async def list_students(
         q["stage"] = stage
     if search:
         q["full_name"] = {"$regex": search, "$options": "i"}
-    if assigned == "me":
+    if user["role"] == "counsellor":
+        # Scope is server-owned: the assigned param can never widen it.
+        q["assigned_to"] = user["id"]
+    elif assigned == "me":
         q["assigned_to"] = user["id"]
     elif assigned == "unassigned":
         q["assigned_to"] = None
@@ -151,6 +155,33 @@ async def update_student(student_id: str, payload: StudentUpdate, user: dict = D
         )
         
     return s
+@router.put("/students/{student_id}/marketing-consent")
+async def set_marketing_consent(student_id: str, req: MarketingConsentRequest,
+                                user: dict = Depends(get_current_user)):
+    """Record explicit consent grant/withdrawal; withdrawal buffers ads removal."""
+    q = {"id": student_id, **student_query_filter(user)}
+    s = await db.students.find_one(q, {"_id": 0})
+    if not s:
+        raise HTTPException(404, "Student not found")
+    consent = {
+        "granted": req.granted is True,
+        "granted_at": now_iso() if req.granted else (s.get("marketing_consent") or {}).get("granted_at"),
+        "withdrawn_at": None if req.granted else now_iso(),
+        "source": req.source or "crm",
+        "version": req.version or "unspecified",
+        "recorded_at": now_iso(),
+        "recorded_by": user["id"],
+    }
+    await db.students.update_one(q, {"$set": {"marketing_consent": consent, "updated_at": now_iso()},
+        "$push": {"timeline": {"at": now_iso(), "by": user["full_name"],
+                   "event": "Marketing consent granted" if req.granted else "Marketing consent withdrawn"}}})
+    if not req.granted:
+        s["marketing_consent"] = consent
+        from integrations.google_ads.triggers import on_consent_withdrawal
+        await on_consent_withdrawal(db, s)
+    return {"ok": True, "marketing_consent": consent}
+
+
 @router.delete("/students/{student_id}")
 async def delete_student(student_id: str, user: dict = Depends(get_current_user)):
     q = {"id": student_id, **student_query_filter(user)}

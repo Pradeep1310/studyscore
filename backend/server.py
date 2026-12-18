@@ -69,6 +69,19 @@ async def startup_bootstrap():
     except Exception:
         logger.exception("integrations bootstrap failed (non-fatal at startup)")
 
+    # Consent capture/withdrawal + minor/removal gates ship in this sprint,
+    # so workers may start. Each is guarded: one failing must not block boot.
+    import os
+    if os.environ.get("ADS_WORKERS_ENABLED", "true").lower() != "false":
+        for name, starter in (("google_ads", start_worker), ("meta_ads", start_meta_worker)):
+            try:
+                starter(db)
+                logger.info("%s worker started", name)
+            except Exception:
+                logger.exception("%s worker failed to start (non-fatal)", name)
+    else:
+        logger.warning("ADS_WORKERS_ENABLED=false — ads workers not started")
+
 
 
 @app.on_event("shutdown")

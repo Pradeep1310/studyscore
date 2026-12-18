@@ -201,6 +201,39 @@ async def init_integrations_db(db: Any) -> dict:
         "tenant_payer_recent",
     ]
 
+    # Core collections (handbook §5) — idempotent.
+    core_indexes = {
+        "students": [
+            ([("id", pymongo.ASCENDING)], {"name": "uniq_student_id", "unique": True}),
+            ([("tenant_id", pymongo.ASCENDING), ("updated_at", pymongo.DESCENDING)], {"name": "tenant_updated"}),
+            ([("tenant_id", pymongo.ASCENDING), ("assigned_to", pymongo.ASCENDING)], {"name": "tenant_assigned"}),
+            ([("tenant_id", pymongo.ASCENDING), ("segment", pymongo.ASCENDING)], {"name": "tenant_segment"}),
+            ([("tenant_id", pymongo.ASCENDING), ("email", pymongo.ASCENDING)], {"name": "tenant_email"}),
+            ([("tenant_id", pymongo.ASCENDING), ("phone", pymongo.ASCENDING)], {"name": "tenant_phone"}),
+        ],
+        "users": [
+            ([("id", pymongo.ASCENDING)], {"name": "uniq_user_id", "unique": True}),
+            ([("tenant_id", pymongo.ASCENDING), ("email", pymongo.ASCENDING)], {"name": "uniq_tenant_email", "unique": True}),
+        ],
+        "tenants": [
+            ([("id", pymongo.ASCENDING)], {"name": "uniq_tenant_id", "unique": True}),
+        ],
+        "reminders": [
+            ([("tenant_id", pymongo.ASCENDING), ("due_at", pymongo.ASCENDING)], {"name": "tenant_due"}),
+        ],
+    }
+    for coll_name, specs in core_indexes.items():
+        created = []
+        for keys, opts in specs:
+            try:
+                await getattr(db, coll_name).create_index(keys, **opts)
+                created.append(opts["name"])
+            except Exception:
+                # e.g. legacy duplicates blocking a unique index: log, don't
+                # abort bootstrap; remaining indexes still apply.
+                logger.exception("index %s.%s failed (non-fatal)", coll_name, opts["name"])
+        summary[f"{coll_name}_indexes"] = created
+
     slug_rx = _re.compile(r"[^a-z0-9]+")
 
     async def kebab(name: str) -> str:

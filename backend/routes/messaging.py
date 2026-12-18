@@ -2,7 +2,7 @@
 import re as _re
 import uuid
 
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response as FastResponse
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
@@ -11,7 +11,7 @@ from twilio.base.exceptions import TwilioRestException
 
 from core.config import (
     TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM,
-    SENDGRID_KEY, SENDGRID_FROM,
+    SENDGRID_KEY, SENDGRID_FROM, ALLOW_UNSIGNED_TWILIO_WEBHOOK,
 )
 from core.db import db
 from core.logger import logger
@@ -123,23 +123,45 @@ async def send_email(student_id: str, req: SendEmailRequest, user: dict = Depend
 # --- Inbound Twilio webhook (public) --------------------------------
 
 @router.post("/webhooks/twilio/inbound")
-async def twilio_inbound(
-    From: str = Form(""),
-    Body: str = Form(""),
-    MessageSid: str = Form(""),
-    To: str = Form(""),
-):
-    """Twilio posts application/x-www-form-urlencoded for incoming WhatsApp messages."""
+async def twilio_inbound(request: Request):
+    """Twilio inbound WhatsApp/SMS. Signature-validated, tenant-safe.
+
+    Fail closed: without TWILIO_AUTH_TOKEN (and no explicit dev opt-out)
+    the webhook rejects. A phone matching students in more than one
+    tenant is ambiguous (no tenant-number mapping exists yet) and must
+    not mutate any tenant's record.
+    """
+    form = await request.form()
+    params = {k: str(v) for k, v in form.items()}
+    From = params.get("From", "")
+    Body = params.get("Body", "")
+    MessageSid = params.get("MessageSid", "")
+
+    if TWILIO_TOKEN:
+        from twilio.request_validator import RequestValidator
+        signature = request.headers.get("X-Twilio-Signature", "")
+        if not RequestValidator(TWILIO_TOKEN).validate(str(request.url), params, signature):
+            raise HTTPException(403, "Invalid Twilio signature")
+    elif not ALLOW_UNSIGNED_TWILIO_WEBHOOK:
+        raise HTTPException(503, "Twilio webhook not configured")
+
     raw = From.replace("whatsapp:", "").strip()
     digits = _re.sub(r"\D", "", raw)
     tail = digits[-10:] if len(digits) >= 10 else digits
-    student = None
+    matches = []
     if tail:
-        student = await db.students.find_one({"phone": {"$regex": tail}}, {"_id": 0})
+        matches = await db.students.find(
+            {"phone": {"$regex": _re.escape(tail) + "$"}}, {"_id": 0}
+        ).to_list(20)
+        # Keep only exact last-10 matches (regex alone can over-match).
+        matches = [m for m in matches
+                   if _re.sub(r"\D", "", m.get("phone") or "")[-10:] == tail]
+    tenant_ids = {m.get("tenant_id") for m in matches}
+    student = matches[0] if len(matches) == 1 and len(tenant_ids) == 1 else None
 
     if student:
         await db.students.update_one(
-            {"id": student["id"]},
+            {"id": student["id"], "tenant_id": student["tenant_id"]},
             {"$set": {"last_contact_at": now_iso()},
              "$push": {"timeline": {
                  "at": now_iso(),
@@ -148,7 +170,7 @@ async def twilio_inbound(
                  "meta": {"sid": MessageSid, "channel": "whatsapp_inbound", "from": raw},
              }}},
         )
-        logger.info(f"Inbound WA matched student {student['id']} from {raw}")
+        logger.info("Inbound WA matched student=%s tenant=%s", student["id"], student["tenant_id"])
     else:
         await db.webhook_unmatched.insert_one({
             "id": str(uuid.uuid4()),
@@ -156,8 +178,9 @@ async def twilio_inbound(
             "from": raw,
             "body": Body,
             "sid": MessageSid,
+            "ambiguous_tenants": len(tenant_ids) if len(tenant_ids) > 1 else 0,
             "received_at": now_iso(),
         })
-        logger.warning(f"Inbound WA from {raw} did not match any student")
+        logger.warning("Inbound WA unmatched/ambiguous (tenants=%d)", len(tenant_ids))
 
     return FastResponse(content="<Response></Response>", media_type="application/xml")

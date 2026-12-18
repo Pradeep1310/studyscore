@@ -1,4 +1,10 @@
-"""Seed demo data: 1 super admin + 1 demo agency (owner+counsellor) + 20 students."""
+"""Seed demo data (local/dev only).
+
+Destructive: wipes tenants/users/students. Refuses to run unless
+SEED_CONFIRM_DESTRUCTIVE=wipe-and-reseed and every seed password is
+supplied via environment (SEED_ADMIN_PASSWORD, SEED_OWNER_PASSWORD,
+SEED_COUNSELLOR_PASSWORD, SEED_MANAGER_PASSWORD). No default passwords.
+"""
 import asyncio
 import os
 import uuid
@@ -50,7 +56,21 @@ NOTES = [
 ]
 
 
+def _require_seed_env():
+    if os.environ.get("SEED_CONFIRM_DESTRUCTIVE") != "wipe-and-reseed":
+        raise SystemExit("Refusing destructive seed: set SEED_CONFIRM_DESTRUCTIVE=wipe-and-reseed explicitly.")
+    passwords = {}
+    for key in ("SEED_ADMIN_PASSWORD", "SEED_OWNER_PASSWORD",
+                "SEED_COUNSELLOR_PASSWORD", "SEED_MANAGER_PASSWORD"):
+        value = os.environ.get(key, "")
+        if len(value) < 12:
+            raise SystemExit(f"Refusing seed: {key} must be set (>=12 chars) in environment.")
+        passwords[key] = value
+    return passwords
+
+
 async def run():
+    passwords = _require_seed_env()
     print("Wiping existing demo data...")
     await db.tenants.delete_many({})
     await db.users.delete_many({})
@@ -64,7 +84,7 @@ async def run():
         "email": "admin@enrol.io",
         "full_name": "Platform Admin",
         "role": "super_admin",
-        "password_hash": hp("Admin@123"),
+        "password_hash": hp(passwords["SEED_ADMIN_PASSWORD"]),
         "created_at": now_iso(),
     })
 
@@ -84,7 +104,7 @@ async def run():
         "email": "owner@globaledu.io",
         "full_name": "Anita Desai",
         "role": "agency_owner",
-        "password_hash": hp("Owner@123"),
+        "password_hash": hp(passwords["SEED_OWNER_PASSWORD"]),
         "created_at": now_iso(-30),
     })
 
@@ -95,7 +115,7 @@ async def run():
         "email": "counsellor@globaledu.io",
         "full_name": "Ravi Menon",
         "role": "counsellor",
-        "password_hash": hp("Counsel@123"),
+        "password_hash": hp(passwords["SEED_COUNSELLOR_PASSWORD"]),
         "created_at": now_iso(-25),
     })
 
@@ -106,7 +126,7 @@ async def run():
         "email": "priya@globaledu.io",
         "full_name": "Priya Sharma",
         "role": "counsellor",
-        "password_hash": hp("Counsel@123"),
+        "password_hash": hp(passwords["SEED_COUNSELLOR_PASSWORD"]),
         "created_at": now_iso(-20),
     })
 
@@ -117,7 +137,7 @@ async def run():
         "email": "manager@globaledu.io",
         "full_name": "Suresh Kumar",
         "role": "manager",
-        "password_hash": hp("Manager@123"),
+        "password_hash": hp(passwords["SEED_MANAGER_PASSWORD"]),
         "created_at": now_iso(-28),
     })
 
@@ -173,12 +193,7 @@ async def run():
     await db.students.insert_many(students)
 
     print(f"✅ Seeded super_admin, 1 agency, 4 users, {len(students)} students")
-    print("---")
-    print("Super Admin:  admin@enrol.io / Admin@123")
-    print("Agency Owner: owner@globaledu.io / Owner@123")
-    print("Manager:      manager@globaledu.io / Manager@123")
-    print("Counsellor:   counsellor@globaledu.io / Counsel@123")
-    print("Counsellor 2: priya@globaledu.io / Counsel@123")
+    print("Seed users created; passwords are the SEED_*_PASSWORD values from your environment (not printed).")
 
 
 if __name__ == "__main__":
