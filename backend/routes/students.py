@@ -8,6 +8,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from core.db import db
 from core.logger import logger
+from core.pagination import paginate
 from core.security import get_current_user, require_roles
 from core.tenancy import (
     log_activity,
@@ -39,6 +40,8 @@ async def list_students(
     stage: Optional[str] = None,
     search: Optional[str] = None,
     assigned: Optional[str] = None,   # 'me' | user_id | 'unassigned'
+    limit: Optional[int] = None,
+    offset: int = 0,
     user: dict = Depends(get_current_user),
 ):
     q = student_query_filter(user)   # counsellors: only their assigned students
@@ -58,8 +61,7 @@ async def list_students(
     elif assigned:
         q["assigned_to"] = assigned
         
-    students = await db.students.find(q, {"_id": 0}).sort("created_at", -1).to_list(500)
-    return students
+    return await paginate(db.students, q, "created_at", -1, limit, offset)
 
 
 @router.post("/students")

@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from core.db import db
 from core.security import get_current_user, require_roles
 from core.tenancy import now_iso
+from core.money import D, money
+from core.pagination import paginate
 from models.commission import PartnerCreate, PartnerUpdate, PartnerRiskFlagRequest
 
 router = APIRouter(tags=["commission"])
@@ -24,7 +26,9 @@ def _normalize_name(name: str) -> str:
 async def list_partners(
     type: Optional[str] = None,
     status: Optional[str] = None,
-    user: dict = Depends(get_current_user),
+    limit: Optional[int] = None,
+    offset: int = 0,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"tenant_id": user["tenant_id"]}
 
@@ -34,8 +38,7 @@ async def list_partners(
     if status:
         q["status"] = status
 
-    partners = await db.partners.find(q, {"_id": 0}).sort("name", 1).to_list(500)
-    return partners
+    return await paginate(db.partners, q, "name", 1, limit, offset)
 
 
 @router.post("/commission/partners")
@@ -90,7 +93,7 @@ async def create_partner(
 @router.get("/commission/partners/{partner_id}")
 async def get_partner(
     partner_id: str,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     p = await db.partners.find_one(
         {"id": partner_id, "tenant_id": user["tenant_id"]},
@@ -269,7 +272,9 @@ async def list_rate_cards(
     partner_id: Optional[str] = None,
     university_id: Optional[str] = None,
     program_level: Optional[str] = None,
-    user: dict = Depends(get_current_user),
+    limit: Optional[int] = None,
+    offset: int = 0,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"tenant_id": user["tenant_id"]}
 
@@ -282,12 +287,7 @@ async def list_rate_cards(
     if program_level:
         q["program_level"] = program_level
 
-    cards = await db.rate_cards.find(q, {"_id": 0}).sort(
-        "effective_from",
-        -1,
-    ).to_list(1000)
-
-    return cards
+    return await paginate(db.rate_cards, q, "effective_from", -1, limit, offset, legacy_cap=1000)
 
 
 @router.post("/commission/rate-cards")
@@ -358,7 +358,7 @@ async def create_rate_card(
 @router.get("/commission/rate-cards/{rate_card_id}")
 async def get_rate_card(
     rate_card_id: str,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     rc = await db.rate_cards.find_one(
         {"id": rate_card_id, "tenant_id": user["tenant_id"]},
@@ -506,35 +506,31 @@ def _compute_expected_commission(
     commission_cap_amount = rate_card.get("commission_cap_amount")
 
     if rate_card["rate_type"] == "flat_amount":
-        commission = rate_card["rate_value"]
+        commission = D(rate_card["rate_value"])
         currency = rate_card["currency"]
         base_used = None
     elif rate_card["rate_type"] == "percentage" and fee_base:
-        base_used = fee_base["amount"]
-
+        base_used = D(fee_base["amount"])
         if commission_base == "capped_amount" and base_cap_amount is not None:
-            base_used = min(base_used, base_cap_amount)
-
-        commission = base_used * rate_card["rate_value"] / 100
+            base_used = min(base_used, D(base_cap_amount))
+        commission = base_used * D(rate_card["rate_value"]) / D(100)
         currency = fee_base["currency"]
     else:
         return None
-
     if commission_cap_amount is not None:
-        commission = min(commission, commission_cap_amount)
-
+        commission = min(commission, D(commission_cap_amount))
     return {
-        "amount": round(commission, 2),
+        "amount": money(commission),
         "currency": currency,
         "contracted_payment_terms": terms,
-        "base_used": round(base_used, 2) if base_used is not None else None,
+        "base_used": money(base_used) if base_used is not None else None,
     }
 
 
 @router.post("/commission/cases")
 async def create_commission_case(
     payload: CommissionCaseCreate,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     tenant_id = user["tenant_id"]
     partner = await db.partners.find_one(
@@ -651,7 +647,9 @@ async def list_commission_cases(
     case_status: Optional[str] = None,
     payer_partner_id: Optional[str] = None,
     possible_duplicate: Optional[bool] = None,
-    user: dict = Depends(get_current_user),
+    limit: Optional[int] = None,
+    offset: int = 0,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"tenant_id": user["tenant_id"]}
 
@@ -664,18 +662,13 @@ async def list_commission_cases(
     if possible_duplicate is not None:
         q["possible_duplicate"] = possible_duplicate
 
-    cases = await db.commission_cases.find(q, {"_id": 0}).sort(
-        "created_at",
-        -1,
-    ).to_list(500)
-
-    return cases
+    return await paginate(db.commission_cases, q, "created_at", -1, limit, offset)
 
 
 @router.get("/commission/cases/{case_id}")
 async def get_commission_case(
     case_id: str,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     case = await db.commission_cases.find_one(
         {"id": case_id, "tenant_id": user["tenant_id"]},
@@ -692,7 +685,7 @@ async def get_commission_case(
 async def log_disruption_event(
     case_id: str,
     payload: DisruptionEventRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"id": case_id, "tenant_id": user["tenant_id"]}
     case = await db.commission_cases.find_one(q, {"_id": 0})
@@ -831,3 +824,49 @@ async def log_disruption_event(
     )
 
     return await db.commission_cases.find_one(q, {"_id": 0})
+
+
+@router.get("/commission/overview")
+async def commission_overview(user: dict = Depends(require_roles("agency_owner", "manager"))):
+    """Owner money view: expected vs claimed vs received, per currency.
+    Currencies are never summed together (no FX assertion)."""
+    tid = user["tenant_id"]
+    cases = await db.commission_cases.find({"tenant_id": tid}, {"_id": 0}).to_list(5000)
+    claims = await db.commission_claims.find({"tenant_id": tid}, {"_id": 0}).to_list(5000)
+    remits = await db.remittances.find({"tenant_id": tid}, {"_id": 0}).to_list(5000)
+    partners = await db.partners.count_documents({"tenant_id": tid})
+    by_cur = {}
+    def bucket(cur):
+        return by_cur.setdefault(cur, {"currency": cur, "expected": 0.0, "claimed": 0.0,
+            "received_net": 0.0, "outstanding": 0.0, "overdue": 0.0, "disputed": 0.0})
+    for c in cases:
+        ec = c.get("expected_commission") or {}
+        if ec.get("amount") is not None:
+            b = bucket(ec.get("currency") or "USD"); b["expected"] = money(D(b["expected"]) + D(ec["amount"]))
+    open_statuses = ("raised", "overdue", "persistent_non_payment", "disputed", "pending_trigger")
+    for cl in claims:
+        ca = cl.get("claimed_amount") or {}
+        if ca.get("amount") is None: continue
+        b = bucket(ca.get("currency") or "USD")
+        if cl.get("claim_type") != "clawback":
+            b["claimed"] = money(D(b["claimed"]) + D(ca["amount"]))
+        received = D(cl.get("amount_received_net") or 0)
+        b["received_net"] = money(D(b["received_net"]) + received)
+        if cl.get("status") in open_statuses:
+            outstanding = D(ca["amount"]) - D(cl.get("amount_received_gross") or 0)
+            if outstanding > 0:
+                b["outstanding"] = money(D(b["outstanding"]) + outstanding)
+                if cl.get("status") in ("overdue", "persistent_non_payment"):
+                    b["overdue"] = money(D(b["overdue"]) + outstanding)
+                if cl.get("status") == "disputed":
+                    b["disputed"] = money(D(b["disputed"]) + outstanding)
+    return {
+        "by_currency": sorted(by_cur.values(), key=lambda x: x["currency"]),
+        "counts": {
+            "partners": partners, "cases": len(cases), "claims": len(claims),
+            "remittances": len(remits),
+            "overdue_claims": sum(1 for c in claims if c.get("status") in ("overdue", "persistent_non_payment")),
+            "disputed_claims": sum(1 for c in claims if c.get("status") == "disputed"),
+            "rate_missing_cases": sum(1 for c in cases if c.get("rate_missing")),
+        },
+    }

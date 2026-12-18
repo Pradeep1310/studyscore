@@ -4,7 +4,7 @@ import { useAuth } from "../lib/auth";
 import {
   LayoutDashboard, Users, Shield, LogOut, GraduationCap, Columns, Flame,
   UsersRound, Globe, Building2, BookOpen, Zap, ArrowRightLeft, Menu, X, Smartphone,
-  Plug, ShieldCheck, CreditCard,
+  Plug, ShieldCheck, CreditCard, Wallet,
 } from "lucide-react";
 import LinkPhoneModal from "./LinkPhoneModal";
 
@@ -20,6 +20,7 @@ const NAV = [
   { to: "/routing", label: "Routing", icon: Zap, roles: ["agency_owner", "manager"] },
   { to: "/settings/integrations", label: "Integrations", icon: Plug, roles: ["agency_owner", "manager"] },
   { to: "/settings/billing", label: "Billing", icon: CreditCard, roles: ["agency_owner", "manager"] },
+  { to: "/commission", label: "Commission", icon: Wallet, roles: ["agency_owner", "manager"] },
   { to: "/settings/audit-logs", label: "Audit Logs", icon: ShieldCheck, roles: ["agency_owner"] },
   { to: "/admin", label: "Platform Admin", icon: Shield, roles: ["super_admin"] },
   { to: "/admin/billing", label: "Revenue & MRR", icon: CreditCard, roles: ["super_admin"] },

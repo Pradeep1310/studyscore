@@ -21,6 +21,7 @@ import RerouteAdmin from "./pages/RerouteAdmin";
 import Settings from "./pages/Settings";
 import AuditLogs from "./pages/AuditLogs";
 import Billing from "./pages/Billing";
+import Commission from "./pages/Commission";
 
 function Protected({ children, roles }) {
   const { user } = useAuth();
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="/settings/integrations" element={<Protected roles={["agency_owner", "manager"]}><Settings /></Protected>} />
             <Route path="/settings/audit-logs" element={<Protected roles={["agency_owner"]}><AuditLogs /></Protected>} />
             <Route path="/settings/billing" element={<Protected roles={["agency_owner", "manager"]}><Billing /></Protected>} />
+            <Route path="/commission" element={<Protected roles={["agency_owner", "manager"]}><Commission /></Protected>} />
             <Route path="/admin/reroute" element={<Protected roles={["super_admin"]}><RerouteAdmin /></Protected>} />
             <Route path="/admin/billing" element={<Protected roles={["super_admin"]}><SuperAdminBilling /></Protected>} />
             <Route path="/students/:id" element={<Protected roles={["agency_owner", "counsellor", "manager", "staff"]}><StudentDetail /></Protected>} />

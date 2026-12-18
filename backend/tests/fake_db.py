@@ -60,7 +60,15 @@ class FakeCursor:
             raise StopAsyncIteration
 
     def sort(self, field, direction=1):
-        self.docs.sort(key=lambda d: d.get(field), reverse=(direction < 0))
+        self.docs.sort(key=lambda d: (d.get(field) is None, d.get(field)), reverse=(direction < 0))
+        return self
+
+    def skip(self, n):
+        self.docs = self.docs[n:]
+        return self
+
+    def limit(self, n):
+        self.docs = self.docs[:n]
         return self
 
     async def to_list(self, n=None):
@@ -80,7 +88,10 @@ def _apply_update(doc: dict, update: dict, inserting: bool = False) -> None:
         doc.update(update["$set"])
     if "$push" in update:
         for k, v in update["$push"].items():
-            doc.setdefault(k, []).append(v)
+            if isinstance(v, dict) and "$each" in v:
+                doc.setdefault(k, []).extend(v["$each"])
+            else:
+                doc.setdefault(k, []).append(v)
     if "$addToSet" in update:
         for k, v in update["$addToSet"].items():
             lst = doc.setdefault(k, [])
@@ -155,6 +166,9 @@ class FakeDB:
         self.oauth_states = FakeCollection()
         self.activity_logs = FakeCollection()
         self.reconciliation_runs = FakeCollection()
+        self.rate_cards = FakeCollection()
+        self.commission_claims = FakeCollection()
+        self.remittances = FakeCollection()
 
 
 class DeterministicClock:

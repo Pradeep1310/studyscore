@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from core.db import db
 from core.security import get_current_user, require_roles
 from core.tenancy import now_iso, log_activity
+from core.money import D, money
+from core.pagination import paginate, page_params
 from models.commission_claims import (
     CaseProgressRequest,
     RaiseClaimRequest,
@@ -116,7 +118,7 @@ def _tolerance(amount: float) -> float:
 async def progress_case(
     case_id: str,
     payload: CaseProgressRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     case = await db.commission_cases.find_one(
         {"id": case_id, "tenant_id": user["tenant_id"]},
@@ -272,7 +274,7 @@ def _empty_claim_shell(case: dict, claim_type: str, user: dict) -> dict:
 async def raise_claim(
     case_id: str,
     payload: RaiseClaimRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     case = await db.commission_cases.find_one(
         {"id": case_id, "tenant_id": user["tenant_id"]},
@@ -395,7 +397,7 @@ async def raise_clawback_claim(
         or (case.get("fee_base") or {}).get("currency")
         or "USD"
     )
-    amount = -abs(payload.claimed_amount)
+    amount = money(-abs(D(payload.claimed_amount)))
     doc = _empty_claim_shell(case, "clawback", user)
     doc.update(
         {
@@ -420,7 +422,7 @@ async def raise_clawback_claim(
 async def raise_installment_plan(
     case_id: str,
     payload: RaiseInstallmentPlanRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     """Raises installment 1 AND creates the whole plan in one call (I1) --    installments 2..N are created immediately in pending_trigger with    claimed_amount null, full plan visible upfront. The plan is immutable    afterward: a wrong plan is voided (I4), never edited -- no plan-edit    endpoint exists on purpose.    """
     case = await db.commission_cases.find_one(
@@ -551,7 +553,7 @@ async def raise_installment_plan(
 async def raise_next_installment(
     claim_id: str,
     payload: RaiseNextInstallmentRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     """Raises installment 2..N. Never auto-raised: satisfying the trigger    only stamps trigger_met_at and surfaces the prompt (see progress_case    and the aging backstop below) -- this endpoint is the counsellor's    explicit action, and it re-resolves both the amount ceiling and the    aging anchor fresh, never trusting stale values from plan-creation time.    """
     q = {"id": claim_id, "tenant_id": user["tenant_id"]}
@@ -598,11 +600,8 @@ async def raise_next_installment(
         },
         {"_id": 0, "claimed_amount": 1},
     ).to_list(100)
-    already_claimed = sum(
-        (c["claimed_amount"] or {}).get("amount", 0)
-        for c in other_installments
-    )
-    headroom = ceiling - already_claimed
+    already_claimed = money(sum((D((c["claimed_amount"] or {}).get("amount", 0)) for c in other_installments), D(0)))
+    headroom = money(D(ceiling) - D(already_claimed))
 
     if payload.claimed_amount > headroom:
         raise HTTPException(
@@ -708,7 +707,7 @@ async def void_claim(
 async def set_delay_reason(
     claim_id: str,
     payload: SetDelayReasonRequest,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"id": claim_id, "tenant_id": user["tenant_id"]}
     claim = await db.commission_claims.find_one(q, {"_id": 0})
@@ -742,7 +741,7 @@ async def set_delay_reason(
 
 
 @router.get("/commission/claims/stale-delay-reasons")
-async def list_stale_delay_reasons(user: dict = Depends(get_current_user)):
+async def list_stale_delay_reasons(user: dict = Depends(require_roles("agency_owner", "manager"))):
     """Registered before the /{claim_id} routes below so FastAPI doesn't    swallow this literal path as a claim_id path parameter.    """
     now = now_iso()
     cutoff = _add_days(now, -STALE_DELAY_REASON_DAYS)
@@ -879,7 +878,7 @@ async def _get_and_age_claim(claim_id: str, tenant_id: str) -> Optional[dict]:
 
 
 @router.get("/commission/claims/{claim_id}")
-async def get_claim(claim_id: str, user: dict = Depends(get_current_user)):
+async def get_claim(claim_id: str, user: dict = Depends(require_roles("agency_owner", "manager"))):
     claim = await _get_and_age_claim(claim_id, user["tenant_id"])
 
     if not claim:
@@ -892,7 +891,9 @@ async def get_claim(claim_id: str, user: dict = Depends(get_current_user)):
 async def list_claims(
     case_id: Optional[str] = None,
     status: Optional[str] = None,
-    user: dict = Depends(get_current_user),
+    limit: Optional[int] = None,
+    offset: int = 0,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"tenant_id": user["tenant_id"]}
 
@@ -902,10 +903,8 @@ async def list_claims(
     if status:
         q["status"] = status
 
-    claims = await db.commission_claims.find(q, {"_id": 0}).sort(
-        "created_at",
-        -1,
-    ).to_list(500)
+    page = await paginate(db.commission_claims, q, "created_at", -1, limit, offset)
+    claims = page["items"] if isinstance(page, dict) else page
     now = now_iso()
     aged = []
 
@@ -927,6 +926,9 @@ async def list_claims(
 
         aged.append(c)
 
+    if isinstance(page, dict):
+        page["items"] = aged
+        return page
     return aged
 
 
@@ -934,36 +936,50 @@ async def list_claims(
 # R1: categorized-deduction reconciliation
 # ---------------------------------------------------------------------------
 def _apply_reconciliation(claim: dict, gross_amount: float, deductions: list) -> dict:
-    """Implements R1.    residual = claimed_amount - gross_amount. Deductions cancel out of this    algebraically (net_amount = gross_amount - sum(deductions), so    claimed - net_amount - sum(deductions) reduces to claimed - gross), by    design: deductions explain the gross-to-net (cash) gap, which is always    self-consistent by construction. Tolerance and disputed status are    about whether the payer's claimed GROSS figure matches what we    invoiced -- deductions never need "tolerance" to be absorbed, however    large, because they're explicitly categorized.    A gross-vs-claimed mismatch beyond tolerance IS the mechanism for    catching a commission-BASE disagreement (see rate card commission_base,    next in the build order) -- no separate commission_base_mismatch    deduction category exists on purpose. Deduction categories exist for    legitimate, expected reductions; a base disagreement must never be    categorizable into auto-reconciliation, it must surface as disputed.    """
-    claimed = claim["claimed_amount"]["amount"]
+    """R1 + cumulative partial payments (Sprint 2).
+    Gross-vs-claimed is judged on CUMULATIVE gross across all remittance
+    lines ever allocated to this claim, so a genuine part-payment stays
+    open (payment_state=partial, outstanding tracked) instead of being
+    disputed, and only the final tranche reconciles. Deductions explain
+    gross-to-net; an unexplained deduction or cumulative gross beyond
+    claimed+tolerance disputes. All math Decimal, stored 2dp numeric."""
+    claimed = D(claim["claimed_amount"]["amount"])
     currency = claim["claimed_amount"]["currency"]
-    tol = _tolerance(claimed)
-    sum_deductions = sum(d["amount"] for d in deductions)
-    net_amount = gross_amount - sum_deductions
+    tol = D(_tolerance(float(claimed)))
+    sum_deductions = sum((D(d["amount"]) for d in deductions), D(0))
+    net_amount = D(gross_amount) - sum_deductions
+    cum_gross = D(claim.get("amount_received_gross") or 0) + D(gross_amount)
+    cum_deductions = D(claim.get("amount_deducted") or 0) + sum_deductions
+    cum_net = D(claim.get("amount_received_net") or 0) + net_amount
     has_unexplained = any(d["category"] == "unexplained" for d in deductions)
-    residual = claimed - gross_amount
+    residual = claimed - cum_gross
     now = now_iso()
-    set_fields: dict = {"updated_at": now}
-
-    if net_amount > claimed + tol:
+    set_fields: dict = {
+        "updated_at": now,
+        "amount_received_gross": money(cum_gross),
+        "amount_deducted": money(cum_deductions),
+        "amount_received_net": money(cum_net),
+        "outstanding_amount": money(max(residual, D(0))),
+    }
+    if cum_net > claimed + tol or residual < -tol:
         set_fields["status"] = "disputed"
-        set_fields["dispute_reason"] = "Overpayment: received amount exceeds claimed amount beyond tolerance."
-
+        set_fields["payment_state"] = "disputed"
+        set_fields["dispute_reason"] = "Overpayment: cumulative received exceeds claimed amount beyond tolerance."
     elif has_unexplained:
         set_fields["status"] = "disputed"
+        set_fields["payment_state"] = "disputed"
         set_fields["dispute_reason"] = "An 'unexplained' deduction was logged against this claim."
-
-    elif abs(residual) > tol:
-        set_fields["status"] = "disputed"
-        set_fields["dispute_reason"] = f"Uncategorized residual of {round(residual, 2)} {currency} beyond tolerance."
-
+    elif abs(residual) <= tol:
+        set_fields["status"] = "reconciled_with_deductions" if cum_deductions > 0 else "reconciled"
+        set_fields["payment_state"] = "paid"
+        set_fields["outstanding_amount"] = 0.0
+        set_fields["tolerance_absorbed"] = {"amount": money(residual), "currency": currency}
     else:
-        set_fields["status"] = "reconciled_with_deductions" if deductions else "reconciled"
-        set_fields["tolerance_absorbed"] = {
-            "amount": round(residual, 2),
-            "currency": currency,
-        }
-
+        # Genuine part-payment: claim stays open in its aging status.
+        set_fields["payment_state"] = "partial"
+        if claim.get("status") == "disputed":
+            set_fields["status"] = "raised"
+            set_fields["dispute_reason"] = None
     return set_fields
 
 
@@ -1013,7 +1029,7 @@ async def create_remittance(
 @router.get("/commission/remittances/{remittance_id}")
 async def get_remittance(
     remittance_id: str,
-    user: dict = Depends(get_current_user),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     r = await db.remittances.find_one(
         {"id": remittance_id, "tenant_id": user["tenant_id"]},
@@ -1030,7 +1046,9 @@ async def get_remittance(
 async def list_remittances(
     partner_id: Optional[str] = None,
     status: Optional[str] = None,
-    user: dict = Depends(get_current_user),
+    limit: Optional[int] = None,
+    offset: int = 0,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
     q = {"tenant_id": user["tenant_id"]}
 
@@ -1040,10 +1058,7 @@ async def list_remittances(
     if status:
         q["status"] = status
 
-    return await db.remittances.find(q, {"_id": 0}).sort(
-        "received_date",
-        -1,
-    ).to_list(500)
+    return await paginate(db.remittances, q, "received_date", -1, limit, offset)
 
 
 @router.post("/commission/remittances/{remittance_id}/lines")
@@ -1063,6 +1078,17 @@ async def add_remittance_line(
 
     if not payload.lines:
         raise HTTPException(400, "At least one line is required")
+
+    seen = set()
+    for lp in payload.lines:
+        key = (lp.claim_id, lp.line_type)
+        if key in seen:
+            raise HTTPException(400, f"Duplicate line in batch for claim {lp.claim_id} ({lp.line_type}); combine them into one line")
+        seen.add(key)
+        if lp.line_type in ("commission", "bonus", "adjustment") and lp.gross_amount <= 0:
+            raise HTTPException(400, f"gross_amount must be positive for a {lp.line_type} line (claim {lp.claim_id})")
+        if lp.line_type in ("offset_against_clawback", "credit_note") and lp.gross_amount >= 0:
+            raise HTTPException(400, f"gross_amount must be negative for a {lp.line_type} line (claim {lp.claim_id})")
 
     now = now_iso()
     prepared = []  # (claim, line_dict, recon_updates)
@@ -1090,8 +1116,8 @@ async def add_remittance_line(
                 f"Claim {line_payload.claim_id}'s payer_partner_id does not match the remittance's partner_id",
             )
 
-        sum_deductions = sum(d.amount for d in line_payload.deductions)
-        net_amount = line_payload.gross_amount - sum_deductions
+        sum_deductions = money(sum((D(d.amount) for d in line_payload.deductions), D(0)))
+        net_amount = money(D(line_payload.gross_amount) - D(sum_deductions))
 
         if line_payload.line_type in ("commission", "bonus") and net_amount < 0:
             raise HTTPException(
@@ -1120,12 +1146,12 @@ async def add_remittance_line(
             recon_updates["fx_rate_source"] = remittance.get("fx_rate_source")
 
         prepared.append((line_payload.claim_id, line, recon_updates))
-        batch_net_total += net_amount
+        batch_net_total = money(D(batch_net_total) + D(net_amount))
 
     # The cap is checked once, against the WHOLE batch's net contribution --
     # not per line -- so a positive line and its compensating negative line
     # in the same call are judged by their combined effect.
-    already_allocated = sum(l["net_amount"] for l in remittance["lines"])
+    already_allocated = money(sum((D(l["net_amount"]) for l in remittance["lines"]), D(0)))
     tol = _tolerance(remittance["received_amount"])
 
     if already_allocated + batch_net_total > remittance["received_amount"] + tol:
@@ -1141,7 +1167,7 @@ async def add_remittance_line(
         )
 
     new_lines = [line for _cid, line, _r in prepared]
-    new_allocated = already_allocated + batch_net_total
+    new_allocated = money(D(already_allocated) + D(batch_net_total))
     new_status = (
         "fully_allocated"
         if abs(new_allocated - remittance["received_amount"]) <= tol
@@ -1178,7 +1204,7 @@ async def record_single_claim_payment(
         raise HTTPException(404, "Claim not found")
 
     now = now_iso()
-    net_amount = payload.gross_amount - sum(d.amount for d in payload.deductions)
+    net_amount = money(D(payload.gross_amount) - sum((D(d.amount) for d in payload.deductions), D(0)))
     remittance_doc = {
         "id": str(uuid.uuid4()),
         "tenant_id": user["tenant_id"],
