@@ -27,8 +27,10 @@ TWILIO_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 TWILIO_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "")
 TWILIO_SMS_FROM = os.environ.get("TWILIO_SMS_FROM", "")
 
-SENDGRID_KEY = os.environ.get("SENDGRID_API_KEY", "")
-SENDGRID_FROM = os.environ.get("SENDGRID_FROM_EMAIL", "")
+# Transactional email via Resend. EMAIL_FROM falls back to the legacy
+# SENDGRID_FROM_EMAIL so existing Render env keeps working unchanged.
+RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
+EMAIL_FROM = os.environ.get("EMAIL_FROM", "") or os.environ.get("SENDGRID_FROM_EMAIL", "")
 
 ENABLE_DEV_OTP_PEEK = os.environ.get("ENABLE_DEV_OTP_PEEK", "").lower() == "true"
 
