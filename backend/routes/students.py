@@ -1,11 +1,9 @@
 """Student CRUD + kanban move + assign + purge + CSV import + recovery score.
 Documents subresource lives in `routes/documents.py`.
 """
-import csv as _csv
-import io as _io
 import uuid
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from core.db import db
 from core.logger import logger
 from core.pagination import paginate
@@ -22,6 +20,8 @@ from models.student import (
     KanbanMove,
     AssignRequest,
     CSVImportRequest,
+    SmartImportPreviewRequest,
+    SmartImportRowsRequest,
     MarketingConsentRequest,
     compute_is_minor,
 )
@@ -29,6 +29,7 @@ from services.dedup import find_duplicate_student, norm_email
 from services.routing import route_one
 from services.ai import compute_recovery_score
 from services.billing import enforce_students_cap
+from services import smart_import
 
 router = APIRouter(tags=["students"])
 
@@ -278,80 +279,234 @@ async def compute_score(student_id: str, user: dict = Depends(get_current_user))
     return result
 
 
-# --- CSV Bulk Import ------------------------------------------------
+# --- Smart Bulk Import ----------------------------------------------
+# Agents import their own Excel/Sheets file: preview parses it and guesses
+# the column mapping, the agent confirms, commit imports. The legacy
+# exact-header CSV endpoint below keeps working through the same path.
+
+async def _tenant_users(tenant_id: str) -> list:
+    return await db.users.find(
+        {"tenant_id": tenant_id}, {"_id": 0, "password_hash": 0},
+    ).to_list(200)
+
+
+def _match_counsellor(raw: Optional[str], users: list) -> Optional[dict]:
+    """Match a sheet's counsellor cell to a tenant user by email or name
+    (case-insensitive). Pending invites (is_active False) don't count."""
+    if not raw:
+        return None
+    needle = raw.strip().lower()
+    for u in users:
+        if u.get("is_active") is False:
+            continue
+        if needle in ((u.get("email") or "").lower(),
+                      (u.get("full_name") or "").lower()):
+            return u
+    return None
+
+
+async def _validate_import(user: dict, rows: list, mapping: list) -> dict:
+    """Dry-run: counts + per-row problems, without writing anything."""
+    from services.billing import plan_limit, get_tenant_plan
+    from services.dedup import norm_phone
+    plan = await get_tenant_plan(user["tenant_id"])
+    limit = plan_limit(plan, "students")
+    current = await db.students.count_documents({"tenant_id": user["tenant_id"]})
+    remaining = max(0, limit - current) if limit < 10**8 else None
+    users = await _tenant_users(user["tenant_id"])
+
+    ready = duplicates = errors_count = 0
+    problems: list[str] = []
+    seen_emails, seen_phones = set(), set()
+    counsellor_matched = counsellor_unmatched = 0
+    for i, row in enumerate(rows, start=2):
+        student = smart_import.row_to_student(row, mapping)
+        if not student["full_name"]:
+            errors_count += 1
+            problems.append(f"row {i}: missing student name")
+            continue
+        email_key = (student["email"] or "").strip().lower()
+        phone_key = (norm_phone(student["phone"]) or "")[-10:]
+        if (email_key and email_key in seen_emails) or \
+                (len(phone_key) == 10 and phone_key in seen_phones):
+            duplicates += 1
+            problems.append(f"row {i}: duplicate within this file ({student['full_name']})")
+            continue
+        if email_key:
+            seen_emails.add(email_key)
+        if len(phone_key) == 10:
+            seen_phones.add(phone_key)
+        if student["email"] or student["phone"]:
+            existing = await find_duplicate_student(
+                user["tenant_id"], student["email"], student["phone"])
+            if existing:
+                duplicates += 1
+                problems.append(
+                    f"row {i}: already on file as '{existing.get('full_name')}'")
+                continue
+        if student["assigned_to_raw"]:
+            if _match_counsellor(student["assigned_to_raw"], users):
+                counsellor_matched += 1
+            else:
+                counsellor_unmatched += 1
+        ready += 1
+    over_cap = max(0, ready - remaining) if remaining is not None else 0
+    return {
+        "total_rows": len(rows), "ready": ready, "duplicates": duplicates,
+        "errors": errors_count, "problems": problems[:20],
+        "plan_limit": None if remaining is None else limit,
+        "remaining": remaining, "over_cap": over_cap,
+        "counsellor_matched": counsellor_matched,
+        "counsellor_unmatched": counsellor_unmatched,
+    }
+
+
+def _preview_payload(headers: list, rows: list, validation: dict) -> dict:
+    return {
+        "headers": headers, "rows": rows,
+        "mapping": smart_import.detect_mapping(headers),
+        "fields": [{"key": f, "label": smart_import.FIELD_LABELS[f]}
+                   for f in smart_import.IMPORT_FIELDS],
+        "validation": validation,
+    }
+
+
+@router.post("/students/import/preview")
+async def import_preview(
+    req: SmartImportPreviewRequest,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    headers, rows = smart_import.parse_delimited_text(req.text)
+    if not headers:
+        raise HTTPException(400, "No rows found. Paste your sheet including the header row.")
+    validation = await _validate_import(
+        user, rows, smart_import.detect_mapping(headers))
+    return _preview_payload(headers, rows, validation)
+
+
+@router.post("/students/import/preview-file")
+async def import_preview_file(
+    file: UploadFile = File(...),
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    data = await file.read()
+    try:
+        headers, rows = smart_import.parse_upload(file.filename or "", data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not headers:
+        raise HTTPException(400, "No rows found in that file.")
+    validation = await _validate_import(
+        user, rows, smart_import.detect_mapping(headers))
+    return _preview_payload(headers, rows, validation)
+
+
+@router.post("/students/import/validate")
+async def import_validate(
+    req: SmartImportRowsRequest,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    return await _validate_import(user, req.rows, req.mapping)
+
+
+async def _commit_import(user: dict, rows: list, mapping: list,
+                         default_assigned_to: Optional[str]) -> dict:
+    from services.billing import plan_limit, get_tenant_plan
+    from services.dedup import norm_phone
+    if "full_name" not in mapping:
+        raise HTTPException(400, "Map one column to Student name before importing.")
+    plan = await get_tenant_plan(user["tenant_id"])
+    limit = plan_limit(plan, "students")
+    current = await db.students.count_documents({"tenant_id": user["tenant_id"]})
+    remaining = max(0, limit - current) if limit < 10**8 else None
+    users = await _tenant_users(user["tenant_id"])
+    default_user = next(
+        (u for u in users if u["id"] == default_assigned_to), None)
+
+    created = duplicates = 0
+    errors: list[str] = []
+    seen_emails, seen_phones = set(), set()
+    for i, row in enumerate(rows, start=2):
+        if remaining is not None and created >= remaining:
+            errors.append(f"row {i}: skipped — plan cap of {limit} students reached")
+            continue
+        try:
+            student = smart_import.row_to_student(row, mapping)
+            if not student["full_name"]:
+                errors.append(f"row {i}: missing student name")
+                continue
+            email_key = (student["email"] or "").strip().lower()
+            phone_key = (norm_phone(student["phone"]) or "")[-10:]
+            if (email_key and email_key in seen_emails) or \
+                    (len(phone_key) == 10 and phone_key in seen_phones):
+                duplicates += 1
+                errors.append(f"row {i}: duplicate within this file ({student['full_name']})")
+                continue
+            if email_key:
+                seen_emails.add(email_key)
+            if len(phone_key) == 10:
+                seen_phones.add(phone_key)
+            if student["email"] or student["phone"]:
+                existing = await find_duplicate_student(
+                    user["tenant_id"], student["email"], student["phone"])
+                if existing:
+                    duplicates += 1
+                    errors.append(
+                        f"row {i}: duplicate — existing student "
+                        f"'{existing.get('full_name')}' (id={existing.get('id')})")
+                    continue
+            # Assignment: sheet counsellor > chosen default > auto-routing.
+            target = _match_counsellor(student.pop("assigned_to_raw"), users)
+            if target is None and default_user is not None:
+                target = default_user
+            if target is None and default_assigned_to not in (None, "unassigned"):
+                target = await route_one(
+                    user["tenant_id"], student["country_interest"] or "")
+            doc = {
+                "id": str(uuid.uuid4()), "tenant_id": user["tenant_id"],
+                **student,
+                "email": norm_email(student["email"]),
+                "assigned_to": target["id"] if target else None,
+                "assigned_to_name": target["full_name"] if target else None,
+                "is_minor": compute_is_minor(student["date_of_birth"]),
+                "created_by": user["id"], "created_at": now_iso(),
+                "updated_at": now_iso(),
+                "timeline": [{
+                    "at": now_iso(), "by": user["full_name"],
+                    "event": "Imported via smart import"
+                             + (f" -> assigned to {target['full_name']}" if target else ""),
+                }],
+            }
+            await db.students.insert_one(doc)
+            created += 1
+        except HTTPException:
+            raise
+        except Exception as e:
+            errors.append(f"row {i}: {e}")
+    return {"created": created, "duplicates": duplicates, "errors": errors[:20]}
+
+
+@router.post("/students/import/commit")
+async def import_commit(
+    req: SmartImportRowsRequest,
+    user: dict = Depends(require_roles("agency_owner", "manager")),
+):
+    return await _commit_import(
+        user, req.rows, req.mapping, req.default_assigned_to)
+
+
 @router.post("/students/import")
 async def import_students(
     req: CSVImportRequest,
     user: dict = Depends(require_roles("agency_owner", "manager")),
 ):
-    reader = _csv.DictReader(_io.StringIO(req.csv_text))
-    created = 0
-    duplicates = 0
-    errors: list[str] = []
-    
-    # Plan cap pre-flight — refuse whole batch if it would blow past the cap
-    from services.billing import plan_limit, get_tenant_plan
-    plan = await get_tenant_plan(user["tenant_id"])
-    limit = plan_limit(plan, "students")
-    current_count = await db.students.count_documents({"tenant_id": user["tenant_id"]})
-    remaining = max(0, limit - current_count) if limit < 10**8 else None
-    
-    for i, row in enumerate(reader, start=2):
-        # Cap check per row — stop importing once cap is reached
-        if remaining is not None and created >= remaining:
-            errors.append(f"row {i}: skipped — plan cap of {limit} students reached")
-            continue
-        try:
-            name = (row.get("full_name") or row.get("name") or "").strip()
-            if not name:
-                errors.append(f"row {i}: missing full_name")
-                continue
-                
-            email_raw = (row.get("email") or "").strip() or None
-            phone_raw = (row.get("phone") or "").strip() or None
-            
-            if email_raw or phone_raw:
-                existing = await find_duplicate_student(user["tenant_id"], email_raw, phone_raw)
-                if existing:
-                    duplicates += 1
-                    errors.append(
-                        f"row {i}: duplicate — existing student '{existing.get('full_name')}' "
-                        f"(id={existing.get('id')})"
-                    )
-                    continue
-                    
-            country = (row.get("country_interest") or row.get("country") or "").strip()
-            target = await route_one(user["tenant_id"], country)
-            dob_raw = (row.get("date_of_birth") or row.get("dob") or "").strip() or None
-            
-            doc = {
-                "id": str(uuid.uuid4()), "tenant_id": user["tenant_id"], "full_name": name,
-                "email": norm_email(email_raw),
-                "phone": phone_raw,
-                "country_interest": country or None,
-                "course_interest": (row.get("course_interest") or row.get("course") or "").strip() or None,
-                "budget_usd": int(row["budget_usd"]) if (row.get("budget_usd") or "").isdigit() else None,
-                "segment": (row.get("segment") or "warm").strip().lower(),
-                "stage": (row.get("stage") or "inquiry").strip().lower(),
-                "notes": (row.get("notes") or "").strip() or None,
-                "source": (row.get("source") or "csv_import").strip(),
-                "assigned_to": target["id"] if target else None,
-                "assigned_to_name": target["full_name"] if target else None,
-                "date_of_birth": dob_raw,
-                "is_minor": compute_is_minor(dob_raw),
-                "created_by": user["id"], "created_at": now_iso(), "updated_at": now_iso(),
-                "timeline": [{
-                    "at": now_iso(), "by": user["full_name"],
-                    "event": f"Imported via CSV{' -> auto-routed to ' + target['full_name'] if target else ''}",
-                }],
-            }
-            await db.students.insert_one(doc)
-            created += 1
-        except Exception as e:
-            errors.append(f"row {i}: {e}")
-            
-    return {"created": created, "duplicates": duplicates, "errors": errors[:20]}
-
+    """Legacy exact-header CSV import, kept for backward compatibility.
+    Now also accepts the synonym headers smart import detects."""
+    headers, rows = smart_import.parse_delimited_text(req.csv_text)
+    if not headers:
+        return {"created": 0, "duplicates": 0, "errors": ["no rows found"]}
+    return await _commit_import(
+        user, rows, smart_import.detect_mapping(headers), "routing")
 
 
 # --- COMPLIANCE PURGE (GDPR / DPDP right-to-be-forgotten) -----------

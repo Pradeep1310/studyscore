@@ -31,8 +31,11 @@ def _match(doc: dict, filt: dict) -> bool:
                         return False
                 elif op == "$regex":
                     import re as _re
-                    if not (dv and _re.search(ov, str(dv))):
+                    flags = _re.IGNORECASE if "i" in str(v.get("$options", "")) else 0
+                    if not (dv and _re.search(ov, str(dv), flags)):
                         return False
+                elif op == "$options":
+                    continue  # handled with $regex above
                 elif op == "$exists":
                     if (k in doc) != ov:
                         return False
