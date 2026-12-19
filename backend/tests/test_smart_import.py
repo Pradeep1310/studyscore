@@ -195,3 +195,75 @@ def test_preview_file_xlsx_endpoint(env):
     assert r.status_code == 200, r.text
     assert r.json()["mapping"] == ["full_name", "phone", "country_interest"]
     assert r.json()["validation"]["ready"] == 1
+
+
+# --- CRM export mapping (Salesforce / LeadSquared / HubSpot shapes) ---
+
+def _preview(csv_text):
+    headers, rows = smart_import.parse_delimited_text(csv_text)
+    mapping = smart_import.detect_mapping(headers, rows)
+    students = [smart_import.row_to_student(r, mapping) for r in rows]
+    return headers, mapping, students
+
+
+def test_hubspot_export_first_last_and_contact_id():
+    headers, mapping, students = _preview(
+        "Contact ID,First Name,Last Name,Email,Phone Number,Destination,"
+        "Desired Course,Lifecycle Stage,Lead Status,Budget,Contact Owner,"
+        "Original Source,Last Contacted,Notes\n"
+        "1001,Kabir,Shah,kabir@example.com,+91 98300 10001,United Kingdom,"
+        "MSc AI,Sales Qualified Lead,Hot,\"£38,000\",Test Counsellor,"
+        "Organic Search,2026-12-04,HubSpot export\n"
+        "1002,Anjali,Menon,anjali@example.com,+91 98300 10002,Canada,"
+        "Health Informatics,Lead,Cold,\"CAD 32,000\",,Organic Search,"
+        "2026-12-05,\n")
+    assert mapping[headers.index("Contact ID")] is None  # never phone
+    assert mapping[headers.index("Phone Number")] == "phone"
+    assert mapping[headers.index("Lead Status")] == "segment"
+    assert students[0]["full_name"] == "Kabir Shah"
+    assert students[0]["phone"] == "+91 98300 10001"
+    assert students[0]["segment"] == "hot"
+    assert students[0]["stage"] == "shortlisting"
+    assert students[1]["segment"] == "cold"
+    assert all(s["full_name"] for s in students)
+
+
+def test_salesforce_export_lead_status_is_stage_rating_segment():
+    headers, mapping, students = _preview(
+        "Lead ID,First Name,Last Name,Email,Mobile Phone,"
+        "Country of Interest,Course,Lead Status,Rating,"
+        "Annual Budget (USD),Lead Owner,Created Date,Last Activity Date,"
+        "Description\n"
+        "00Q1,Aisha,Khan,aisha@example.com,+91 98111 10001,United Kingdom,"
+        "MSc Data Science,Working - Contacted,Hot,45000,Test Counsellor,"
+        "01/11/2026,18/12/2026,Offer expected\n"
+        "00Q2,Divya,Sharma,divya@example.com,+91 98111 10009,Australia,"
+        "BSc Nursing,Closed - Not Converted,Cold,32000,,01/08/2026,"
+        "01/09/2026,Went with competitor\n")
+    assert mapping[headers.index("Lead ID")] is None
+    assert mapping[headers.index("Lead Status")] == "stage"
+    assert mapping[headers.index("Rating")] == "segment"
+    assert students[0]["full_name"] == "Aisha Khan"
+    assert students[0]["stage"] == "shortlisting"
+    assert students[0]["segment"] == "hot"
+    assert students[0]["last_contact_at"] == "2026-12-18"
+    assert students[1]["stage"] == "inquiry"
+
+
+def test_leadsquared_export_lead_number_ignored_quality_segment():
+    headers, mapping, students = _preview(
+        "Lead Number,Prospect Name,Email Address,Phone Number,"
+        "Destination Country,Program Interested,Lead Stage,Lead Quality,"
+        "Budget in INR,Assigned User,Source,Last Follow-up Date,Remarks\n"
+        "LS-101,Meera Joshi,meera@example.com,9820011101,UK,"
+        "MSc Psychology,Application Submitted,Hot,\"₹45,00,000\","
+        "Test Counsellor,Website,2026-12-18,Docs uploaded\n"
+        "LS-103,Sara Thomas,sara@example.com,9820011103,Australia,"
+        "MS Cyber Security,Not Responding,Cold,\"₹38,00,000\",,Walk-in,"
+        "2026-10-20,\n")
+    assert mapping[headers.index("Lead Number")] is None
+    assert mapping[headers.index("Lead Quality")] == "segment"
+    assert students[0]["full_name"] == "Meera Joshi"
+    assert students[0]["stage"] == "applying"
+    assert students[0]["segment"] == "hot"
+    assert students[1]["segment"] == "cold"

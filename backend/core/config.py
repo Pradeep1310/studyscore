@@ -15,7 +15,7 @@ MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 JWT_SECRET = os.environ["JWT_SECRET"]
 ANTHROPIC_API_KEY = os.environ["ANTHROPIC_API_KEY"]
-AI_MODEL = os.environ.get("AI_MODEL", "claude-sonnet-4-5-20250929")
+AI_MODEL = os.environ.get("AI_MODEL", "claude-sonnet-5-5")
 AI_MAX_TOKENS = int(os.environ.get("AI_MAX_TOKENS", "2048"))
 
 # Optional
