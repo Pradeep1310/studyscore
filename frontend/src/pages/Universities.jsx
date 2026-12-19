@@ -27,7 +27,7 @@ export default function Universities() {
     <Layout>
       <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Knowledge Base</div>
-        <h1 className="font-serif text-5xl font-light">University directory</h1>
+        <h1 className="font-serif text-5xl font-bold tracking-tight">University directory</h1>
         <p className="text-ink-700 mt-2 mb-6">Search by program, country, or institution.</p>
 
         <div className="flex flex-wrap items-center gap-3 mb-5">
@@ -42,7 +42,7 @@ export default function Universities() {
           <span className="text-sm text-ink-500 ml-auto">{list.length} programs</span>
         </div>
 
-        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="universities-list">
+        <div className="bg-white border border-line rounded-md overflow-x-auto" data-testid="universities-list">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">

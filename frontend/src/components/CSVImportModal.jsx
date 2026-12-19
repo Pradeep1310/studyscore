@@ -89,7 +89,7 @@ export default function CSVImportModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4 overflow-auto"
       data-testid={`${testIdPrefix}-modal`}
     >
-      <div className="bg-white border border-line rounded-sm w-full max-w-3xl my-8 max-h-[90vh] overflow-auto">
+      <div className="bg-white border border-line rounded-md w-full max-w-3xl my-8 max-h-[90vh] overflow-auto">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between sticky top-0 bg-white z-10">
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-brand" strokeWidth={1.5} />
@@ -127,7 +127,7 @@ export default function CSVImportModal({
             />
             <div className="text-[11px] text-ink-500 mt-2 leading-relaxed">
               <div className="font-semibold text-ink-700">Expected header (first line):</div>
-              <code className="block bg-surface-alt/60 p-1.5 rounded-sm font-mono text-[10px] overflow-x-auto">{templateHeader}</code>
+              <code className="block bg-surface-alt/60 p-1.5 rounded-md font-mono text-[10px] overflow-x-auto">{templateHeader}</code>
               <div className="mt-1">
                 Empty cells stay empty. Type literal <code className="font-mono bg-surface-alt/60 px-1">[VERIFY]</code> wherever you want to mark
                 a field that still needs human review — it imports as that text, never auto-filled.
@@ -153,7 +153,7 @@ export default function CSVImportModal({
           {/* Step 2: preview + confirm */}
           {preview && !importResult && (
             <>
-              <div className="border border-line rounded-sm p-4 bg-canvas/40" data-testid={`${testIdPrefix}-preview`}>
+              <div className="border border-line rounded-md p-4 bg-canvas/40" data-testid={`${testIdPrefix}-preview`}>
                 <div className="text-[11px] uppercase tracking-wide text-ink-500 mb-2">
                   Preview · first {preview.preview.length} of {preview.total_rows} valid row{preview.total_rows === 1 ? "" : "s"}
                 </div>
@@ -189,7 +189,7 @@ export default function CSVImportModal({
               </div>
 
               {preview.would_skip.length > 0 && (
-                <div className="border border-destructive/30 bg-destructive/5 rounded-sm p-4" data-testid={`${testIdPrefix}-skipped`}>
+                <div className="border border-destructive/30 bg-destructive/5 rounded-md p-4" data-testid={`${testIdPrefix}-skipped`}>
                   <div className="flex items-center gap-2 mb-2">
                     <AlertTriangle className="w-4 h-4 text-destructive" />
                     <div className="text-sm font-semibold text-destructive">
@@ -221,7 +221,7 @@ export default function CSVImportModal({
           {/* Step 3: result */}
           {importResult && (
             <>
-              <div className="border border-line rounded-sm p-5 bg-canvas/40" data-testid={`${testIdPrefix}-result`}>
+              <div className="border border-line rounded-md p-5 bg-canvas/40" data-testid={`${testIdPrefix}-result`}>
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle2 className="w-5 h-5 text-brand" />
                   <div className="font-serif text-xl">

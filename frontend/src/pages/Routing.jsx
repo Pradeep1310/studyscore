@@ -47,14 +47,14 @@ export default function Routing() {
     <Layout>
       <div className="px-4 sm:px-10 py-10 max-w-4xl">
         <div className="label-eyebrow mb-3">Operations · Automation</div>
-        <h1 className="font-serif text-5xl font-light">Lead routing</h1>
+        <h1 className="font-serif text-5xl font-bold tracking-tight">Lead routing</h1>
         <p className="text-ink-700 mt-2 mb-8">Automatically distribute new students to your counsellors.</p>
 
-        <div className="bg-white border border-line rounded-sm p-7 mb-5" data-testid="routing-strategies">
+        <div className="bg-white border border-line rounded-md p-7 mb-5" data-testid="routing-strategies">
           <h3 className="font-serif text-2xl mb-4">Strategy</h3>
           <div className="space-y-2">
             {STRATEGIES.map((s) => (
-              <label key={s.key} className={`flex items-start gap-3 p-3 border rounded-sm cursor-pointer ${rule.strategy === s.key ? "border-brand bg-brand/5" : "border-line"}`} data-testid={`strategy-${s.key}`}>
+              <label key={s.key} className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer ${rule.strategy === s.key ? "border-brand bg-brand/5" : "border-line"}`} data-testid={`strategy-${s.key}`}>
                 <input type="radio" name="strategy" checked={rule.strategy === s.key} onChange={() => setRule({ ...rule, strategy: s.key })} className="mt-1" />
                 <div>
                   <div className="font-medium text-sm">{s.label}</div>
@@ -66,7 +66,7 @@ export default function Routing() {
         </div>
 
         {rule.strategy === "country_match" && (
-          <div className="bg-white border border-line rounded-sm p-7 mb-5" data-testid="country-specialists">
+          <div className="bg-white border border-line rounded-md p-7 mb-5" data-testid="country-specialists">
             <h3 className="font-serif text-2xl mb-4">Country specialists</h3>
             <div className="space-y-2">
               {countries.map((c) => (

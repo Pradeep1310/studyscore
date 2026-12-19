@@ -44,7 +44,7 @@ export default function App() {
     <div className="App">
       <AuthProvider>
         <BrowserRouter>
-          <Toaster position="top-right" toastOptions={{ style: { borderRadius: 2, border: "1px solid #E5E2DC" } }} />
+          <Toaster position="top-right" toastOptions={{ style: { borderRadius: 2, border: "1px solid #E3E9F2" } }} />
           <Routes>
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<Login />} />

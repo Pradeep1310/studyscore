@@ -109,13 +109,13 @@ const TABS = [
 
 function StatusPill({ status }) {
   const s = String(status || "").toLowerCase();
-  let style = { background: "#E8E6E2", color: "#605C56" };
+  let style = { background: "#E3E9F2", color: "#34465E" };
   if (["paid", "settled", "received", "completed", "active", "enrolled", "census_passed", "census_passed_2"].includes(s))
-    style = { background: "#DCE7E2", color: "#3C5A4F" };
+    style = { background: "#E2F3E9", color: "#177245" };
   else if (["overdue", "disputed", "rate_missing", "rejected"].includes(s))
-    style = { background: "#FCE3DC", color: "#A8351E" };
+    style = { background: "#FDECEA", color: "#B3261E" };
   else if (["claimed", "partially_paid", "offer", "pending", "awaiting_payment", "in_progress"].includes(s))
-    style = { background: "#FBE8D2", color: "#8A4E18" };
+    style = { background: "#FEF3D8", color: "#9A6206" };
   return <span className="seg-pill" style={style}>{labelize(status)}</span>;
 }
 
@@ -585,7 +585,7 @@ export default function Commission() {
                 key={t.key}
                 data-testid={`commission-tab-${t.key}`}
                 onClick={() => setTab(t.key)}
-                className={`px-3.5 py-2 rounded-sm text-sm font-medium border flex items-center gap-2 transition-colors ${
+                className={`px-3.5 py-2 rounded-md text-sm font-medium border flex items-center gap-2 transition-colors ${
                   active ? "border-brand bg-brand/10 text-brand" : "border-line text-ink-700 hover:bg-surface-alt"
                 }`}
               >
@@ -977,7 +977,7 @@ export default function Commission() {
                       </td>
                       <td className={tdCls}>
                         {c.rate_missing ? (
-                          <span className="seg-pill" style={{ background: "#FCE3DC", color: "#A8351E" }}>Rate missing</span>
+                          <span className="seg-pill" style={{ background: "#FDECEA", color: "#B3261E" }}>Rate missing</span>
                         ) : (
                           <span className="font-medium">{money(c.expected_commission, c.fee_base?.currency)}</span>
                         )}
@@ -1028,7 +1028,7 @@ export default function Commission() {
                   <button
                     data-testid="claim-filter-all"
                     onClick={() => setClaimStatusFilter("")}
-                    className={`px-3 py-1.5 rounded-sm text-sm border transition-colors ${!claimStatusFilter ? "border-brand bg-brand/10 text-brand" : "border-line hover:bg-surface-alt"}`}
+                    className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${!claimStatusFilter ? "border-brand bg-brand/10 text-brand" : "border-line hover:bg-surface-alt"}`}
                   >
                     All <span className="text-ink-500 ml-1">{claims.length}</span>
                   </button>
@@ -1037,7 +1037,7 @@ export default function Commission() {
                       key={s}
                       data-testid={`claim-filter-${s}`}
                       onClick={() => setClaimStatusFilter(s)}
-                      className={`px-3 py-1.5 rounded-sm text-sm border transition-colors ${claimStatusFilter === s ? "border-brand bg-brand/10 text-brand" : "border-line hover:bg-surface-alt"}`}
+                      className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${claimStatusFilter === s ? "border-brand bg-brand/10 text-brand" : "border-line hover:bg-surface-alt"}`}
                     >
                       {labelize(s)} <span className="text-ink-500 ml-1">{claims.filter((c) => c.status === s).length}</span>
                     </button>

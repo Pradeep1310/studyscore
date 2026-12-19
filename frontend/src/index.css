@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,42 +6,42 @@
 
 @layer base {
   :root {
-    --background: 36 25% 97%;
-    --foreground: 25 8% 16%;
+    --background: 220 60% 98%;
+    --foreground: 213 41% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 25 8% 16%;
+    --card-foreground: 213 41% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 25 8% 16%;
-    --primary: 12 70% 60%;
+    --popover-foreground: 213 41% 16%;
+    --primary: 227 100% 59%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 36 18% 93%;
-    --secondary-foreground: 25 8% 16%;
-    --muted: 36 18% 93%;
-    --muted-foreground: 30 5% 45%;
-    --accent: 30 50% 64%;
-    --accent-foreground: 25 8% 16%;
-    --destructive: 0 70% 55%;
+    --secondary: 220 60% 96%;
+    --secondary-foreground: 213 41% 16%;
+    --muted: 220 60% 96%;
+    --muted-foreground: 215 17% 43%;
+    --accent: 220 100% 96%;
+    --accent-foreground: 213 41% 16%;
+    --destructive: 3 65% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 36 13% 87%;
-    --input: 36 13% 87%;
-    --ring: 12 70% 60%;
-    --radius: 0.25rem;
-    --chart-1: 12 70% 60%;
-    --chart-2: 30 50% 64%;
-    --chart-3: 156 13% 55%;
-    --chart-4: 36 30% 65%;
-    --chart-5: 25 30% 35%;
+    --border: 216 41% 91%;
+    --input: 216 41% 91%;
+    --ring: 227 100% 59%;
+    --radius: 0.375rem;
+    --chart-1: 227 100% 59%;
+    --chart-2: 217 100% 68%;
+    --chart-3: 152 55% 40%;
+    --chart-4: 36 80% 58%;
+    --chart-5: 213 41% 16%;
   }
 }
 
 @layer base {
   * { @apply border-line; }
-  html, body, #root { background-color: #F9F7F4; }
+  html, body, #root { background-color: #F4F7FD; }
   body {
     @apply text-ink-900 font-sans antialiased;
     margin: 0;
   }
-  h1, h2, h3, h4 { @apply font-serif tracking-tight; font-weight: 400; }
+  h1, h2, h3, h4 { @apply font-serif tracking-tight; font-weight: 650; }
 }
 
 @layer components {
@@ -49,25 +49,25 @@
     @apply text-[11px] font-semibold tracking-[0.18em] uppercase text-brand;
   }
   .card-flat {
-    @apply bg-white border border-line rounded-sm;
+    @apply bg-white border border-line rounded-md;
   }
   .btn-primary {
-    @apply bg-brand text-white hover:bg-brand-hover rounded-sm px-5 py-2.5 font-medium transition-colors disabled:opacity-50;
+    @apply bg-brand text-white hover:bg-brand-hover rounded-md px-5 py-2.5 font-semibold transition-colors disabled:opacity-50;
   }
   .btn-secondary {
-    @apply bg-transparent border border-line text-ink-900 hover:bg-surface-alt rounded-sm px-5 py-2.5 font-medium transition-colors;
+    @apply bg-white border border-line text-ink-900 hover:bg-surface-alt rounded-md px-5 py-2.5 font-medium transition-colors;
   }
   .btn-ai {
-    @apply bg-brand-ai/10 border border-brand-ai/40 text-[#9C703C] hover:bg-brand-ai/20 rounded-sm px-3 py-1.5 text-sm font-medium transition-colors flex items-center gap-2;
+    @apply bg-brand/10 border border-brand/30 text-brand-hover hover:bg-brand/15 rounded-md px-3 py-1.5 text-sm font-medium transition-colors flex items-center gap-2;
   }
   .input-flat {
-    @apply w-full bg-white border border-line rounded-sm px-3 py-2.5 text-ink-900 placeholder:text-ink-500 focus:outline-none focus:border-brand transition-colors;
+    @apply w-full bg-white border border-line rounded-md px-3 py-2.5 text-ink-900 placeholder:text-ink-500 focus:outline-none focus:border-brand transition-colors;
   }
   .seg-pill {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-semibold tracking-wide uppercase;
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase;
   }
   .ai-shimmer {
-    background: linear-gradient(90deg, #5C5853 0%, #D4A373 50%, #5C5853 100%);
+    background: linear-gradient(90deg, #192839 0%, #305EFF 50%, #192839 100%);
     background-size: 200% 100%;
     -webkit-background-clip: text;
     background-clip: text;

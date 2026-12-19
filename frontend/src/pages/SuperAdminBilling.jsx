@@ -9,19 +9,19 @@ import {
 
 
 const STATUS_STYLES = {
-  active:    { bg: "#DCE7E2", color: "#3C5A4F", icon: CheckCircle2, label: "Active" },
-  trialing:  { bg: "#FBE8D2", color: "#8A4E18", icon: Clock, label: "Trialing" },
-  past_due:  { bg: "#FCE3DC", color: "#A8351E", icon: AlertTriangle, label: "Past due" },
-  canceled:  { bg: "#F5F1E8", color: "#6B6B6B", icon: XCircle, label: "Canceled" },
-  null:      { bg: "#F5F1E8", color: "#6B6B6B", icon: XCircle, label: "Free" },
-  undefined: { bg: "#F5F1E8", color: "#6B6B6B", icon: XCircle, label: "Free" },
+  active:    { bg: "#E2F3E9", color: "#177245", icon: CheckCircle2, label: "Active" },
+  trialing:  { bg: "#FEF3D8", color: "#9A6206", icon: Clock, label: "Trialing" },
+  past_due:  { bg: "#FDECEA", color: "#B3261E", icon: AlertTriangle, label: "Past due" },
+  canceled:  { bg: "#F4F7FD", color: "#5B6B7F", icon: XCircle, label: "Canceled" },
+  null:      { bg: "#F4F7FD", color: "#5B6B7F", icon: XCircle, label: "Free" },
+  undefined: { bg: "#F4F7FD", color: "#5B6B7F", icon: XCircle, label: "Free" },
 };
 
 
 const PLAN_STYLES = {
-  free:  { bg: "#F5F1E8", color: "#6B6B6B" },
-  pro:   { bg: "#DCE7E2", color: "#3C5A4F" },
-  scale: { bg: "#FBE8D2", color: "#8A4E18" },
+  free:  { bg: "#F4F7FD", color: "#5B6B7F" },
+  pro:   { bg: "#E2F3E9", color: "#177245" },
+  scale: { bg: "#FEF3D8", color: "#9A6206" },
 };
 
 
@@ -38,21 +38,21 @@ function fmtDate(iso) {
 
 function KpiCard({ label, value, sublabel, icon: Icon, tone = "neutral", testid }) {
   const toneMap = {
-    neutral: { bg: "#F5F1E8", color: "#6B6B6B" },
-    positive: { bg: "#DCE7E2", color: "#3C5A4F" },
-    negative: { bg: "#FCE3DC", color: "#A8351E" },
-    accent: { bg: "#FBE8D2", color: "#8A4E18" },
+    neutral: { bg: "#F4F7FD", color: "#5B6B7F" },
+    positive: { bg: "#E2F3E9", color: "#177245" },
+    negative: { bg: "#FDECEA", color: "#B3261E" },
+    accent: { bg: "#FEF3D8", color: "#9A6206" },
   };
   const t = toneMap[tone];
   return (
-    <div className="bg-white border border-line rounded-sm p-6" data-testid={testid}>
+    <div className="bg-white border border-line rounded-md p-6" data-testid={testid}>
       <div className="flex items-center justify-between mb-3">
         <div className="label-eyebrow">{label}</div>
-        <div className="w-8 h-8 rounded-sm flex items-center justify-center" style={{ background: t.bg }}>
+        <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: t.bg }}>
           <Icon className="w-4 h-4" strokeWidth={1.5} style={{ color: t.color }} />
         </div>
       </div>
-      <div className="font-serif text-4xl font-light leading-tight">{value}</div>
+      <div className="font-serif text-4xl font-bold tracking-tight leading-tight">{value}</div>
       {sublabel && <div className="text-xs text-ink-500 mt-2">{sublabel}</div>}
     </div>
   );
@@ -109,7 +109,7 @@ export default function SuperAdminBilling() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Platform · Super Admin</div>
-            <h1 className="font-serif text-4xl sm:text-5xl font-light mb-2">Revenue &amp; billing</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight mb-2">Revenue &amp; billing</h1>
             <p className="text-ink-700 max-w-2xl">
               MRR, subscriber counts, and per-tenant billing status. Data reflects the latest Stripe webhook — use <em>Reconcile from Stripe</em> if you suspect drift.
             </p>
@@ -169,7 +169,7 @@ export default function SuperAdminBilling() {
 
             {/* --- MRR-by-plan strip + trialing + free --- */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-              <div className="bg-white border border-line rounded-sm p-5" data-testid="mrr-by-plan">
+              <div className="bg-white border border-line rounded-md p-5" data-testid="mrr-by-plan">
                 <div className="label-eyebrow mb-3">MRR by plan</div>
                 {["pro", "scale"].map((p) => (
                   <div key={p} className="flex items-center justify-between mb-2 last:mb-0">
@@ -183,7 +183,7 @@ export default function SuperAdminBilling() {
                   </div>
                 ))}
               </div>
-              <div className="bg-white border border-line rounded-sm p-5" data-testid="pipeline-stats">
+              <div className="bg-white border border-line rounded-md p-5" data-testid="pipeline-stats">
                 <div className="label-eyebrow mb-3">Pipeline health</div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm">Trialing</span>
@@ -191,14 +191,14 @@ export default function SuperAdminBilling() {
                 </div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm">Past due</span>
-                  <span className="font-mono text-sm" style={{ color: (mrr?.subscribers?.past_due || 0) > 0 ? "#A8351E" : undefined }}>{mrr?.subscribers?.past_due || 0}</span>
+                  <span className="font-mono text-sm" style={{ color: (mrr?.subscribers?.past_due || 0) > 0 ? "#B3261E" : undefined }}>{mrr?.subscribers?.past_due || 0}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm">Free tenants</span>
                   <span className="font-mono text-sm text-ink-500">{mrr?.subscribers?.free || 0}</span>
                 </div>
               </div>
-              <div className="bg-white border border-line rounded-sm p-5" data-testid="recent-transactions">
+              <div className="bg-white border border-line rounded-md p-5" data-testid="recent-transactions">
                 <div className="label-eyebrow mb-3">Recent transactions</div>
                 {(txns?.items || []).slice(0, 5).map((t, idx) => {
                   const paid = t.payment_status === "paid";
@@ -226,7 +226,7 @@ export default function SuperAdminBilling() {
             </div>
 
             {/* --- Per-tenant billing table --- */}
-            <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="tenants-billing-table">
+            <div className="bg-white border border-line rounded-md overflow-x-auto" data-testid="tenants-billing-table">
               <div className="flex items-center justify-between px-6 py-4 border-b border-line gap-3">
                 <h3 className="font-serif text-2xl">Tenant billing status</h3>
                 <div className="flex items-center gap-2">
@@ -322,13 +322,13 @@ export default function SuperAdminBilling() {
                       onClick={() => setPage(Math.max(1, page - 1))}
                       disabled={page <= 1}
                       data-testid="pager-prev"
-                      className="px-2 py-1 rounded-sm border border-line disabled:opacity-40"
+                      className="px-2 py-1 rounded-md border border-line disabled:opacity-40"
                     >Prev</button>
                     <button
                       onClick={() => setPage(Math.min(table.pages, page + 1))}
                       disabled={page >= table.pages}
                       data-testid="pager-next"
-                      className="px-2 py-1 rounded-sm border border-line disabled:opacity-40"
+                      className="px-2 py-1 rounded-md border border-line disabled:opacity-40"
                     >Next</button>
                   </div>
                 </div>

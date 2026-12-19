@@ -9,10 +9,10 @@ import RerouteRecommendations from "../components/RerouteRecommendations";
 import StudentDocuments from "../components/StudentDocuments";
 
 const SEG = {
-  hot:  { label: "Hot",  bg: "#FCE3DC", text: "#A8351E" },
-  warm: { label: "Warm", bg: "#FBE8D2", text: "#8A4E18" },
-  cold: { label: "Cold", bg: "#DCE7E2", text: "#3C5A4F" },
-  lost: { label: "Lost", bg: "#E8E6E2", text: "#605C56" },
+  hot:  { label: "Hot",  bg: "#FDECEA", text: "#B3261E" },
+  warm: { label: "Warm", bg: "#FEF3D8", text: "#9A6206" },
+  cold: { label: "Cold", bg: "#EAF0FF", text: "#2449D6" },
+  lost: { label: "Lost", bg: "#E3E9F2", text: "#34465E" },
 };
 
 const TASKS = [
@@ -168,11 +168,11 @@ export default function StudentDetail() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left: profile */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white border border-line rounded-sm p-7" data-testid="student-card">
+            <div className="bg-white border border-line rounded-md p-7" data-testid="student-card">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="label-eyebrow mb-2">Student profile</div>
-                  <h1 className="font-serif text-4xl font-light">{student.full_name}</h1>
+                  <h1 className="font-serif text-4xl font-bold tracking-tight">{student.full_name}</h1>
                   <div className="text-ink-700 mt-1 text-sm">{student.email || "—"} · {student.phone || "no phone"}</div>
                 </div>
                 <div className="flex items-start gap-2 flex-shrink-0">
@@ -180,7 +180,7 @@ export default function StudentDetail() {
                   {isOwner && (
                     <button
                       onClick={purge}
-                      className="text-xs text-destructive hover:bg-destructive/5 rounded-sm px-2 py-1 flex items-center gap-1 border border-destructive/20"
+                      className="text-xs text-destructive hover:bg-destructive/5 rounded-md px-2 py-1 flex items-center gap-1 border border-destructive/20"
                       data-testid="purge-student-btn"
                       title="GDPR / DPDP purge — hard delete + remove from ads audiences"
                     >
@@ -191,15 +191,15 @@ export default function StudentDetail() {
               </div>
 
               {/* Recovery Score block */}
-              <div className="mt-6 p-4 bg-canvas border border-line rounded-sm flex items-center gap-4" data-testid="score-block">
+              <div className="mt-6 p-4 bg-canvas border border-line rounded-md flex items-center gap-4" data-testid="score-block">
                 <div className="flex-shrink-0">
                   <Gauge className="w-5 h-5 text-brand-ai" strokeWidth={1.5} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="label-eyebrow" style={{ color: "#9C703C" }}>AI Recovery Score</div>
+                  <div className="label-eyebrow" style={{ color: "#2449D6" }}>AI Recovery Score</div>
                   {typeof student.recovery_score === "number" ? (
                     <>
-                      <div className="font-serif text-3xl font-light leading-none mt-1" data-testid="score-value">
+                      <div className="font-serif text-3xl font-bold tracking-tight leading-none mt-1" data-testid="score-value">
                         {student.recovery_score}
                         <span className="text-base text-ink-500"> / 100</span>
                       </div>
@@ -235,7 +235,7 @@ export default function StudentDetail() {
               </div>
 
               {student.notes && (
-                <div className="mt-5 p-4 bg-surface-alt/60 border border-line rounded-sm">
+                <div className="mt-5 p-4 bg-surface-alt/60 border border-line rounded-md">
                   <div className="text-[11px] uppercase tracking-[0.15em] text-ink-500 mb-1">Counsellor notes</div>
                   <div className="text-sm text-ink-900">{student.notes}</div>
                 </div>
@@ -276,7 +276,7 @@ export default function StudentDetail() {
             <StudentDocuments studentId={student.id} />
 
             {/* Reminder */}
-            <div className="bg-white border border-line rounded-sm p-7" data-testid="reminder-card">
+            <div className="bg-white border border-line rounded-md p-7" data-testid="reminder-card">
               <div className="flex items-center gap-2 mb-1">
                 <Bell className="w-4 h-4 text-brand" strokeWidth={1.5} />
                 <div className="label-eyebrow">Follow-up reminder</div>
@@ -298,7 +298,7 @@ export default function StudentDetail() {
             </div>
 
             {/* Timeline */}
-            <div className="bg-white border border-line rounded-sm p-7" data-testid="timeline-card">
+            <div className="bg-white border border-line rounded-md p-7" data-testid="timeline-card">
               <div className="label-eyebrow mb-3">Activity</div>
               <h3 className="font-serif text-2xl mb-5">Timeline</h3>
               <div className="space-y-4">
@@ -316,12 +316,12 @@ export default function StudentDetail() {
           </div>
 
           {/* Right: AI Counsellor */}
-          <aside className="lg:sticky lg:top-6 self-start bg-[#FDFBF7] border border-line rounded-sm overflow-hidden" data-testid="ai-counsellor-panel">
+          <aside className="lg:sticky lg:top-6 self-start bg-[#FFFFFF] border border-line rounded-md overflow-hidden" data-testid="ai-counsellor-panel">
             <div className="h-1 bg-brand-ai" />
             <div className="p-6">
               <div className="flex items-center gap-2 mb-1">
                 <Sparkles className="w-4 h-4 text-brand-ai" strokeWidth={1.5} />
-                <div className="label-eyebrow" style={{ color: "#9C703C" }}>AI Counsellor</div>
+                <div className="label-eyebrow" style={{ color: "#2449D6" }}>AI Counsellor</div>
               </div>
               <h3 className="font-serif text-2xl leading-tight mb-2">What should we do for {student.full_name.split(" ")[0]}?</h3>
               <p className="text-sm text-ink-700 mb-5">
@@ -337,7 +337,7 @@ export default function StudentDetail() {
                       onClick={() => runAI(t.key)}
                       disabled={aiLoading}
                       data-testid={`ai-${t.key}`}
-                      className={`w-full text-left px-3 py-2.5 rounded-sm border transition-colors flex items-center gap-2.5 text-sm ${
+                      className={`w-full text-left px-3 py-2.5 rounded-md border transition-colors flex items-center gap-2.5 text-sm ${
                         aiTask === t.key ? "border-brand-ai bg-brand-ai/10" : "border-line bg-white hover:border-brand-ai/60"
                       } disabled:opacity-60`}
                     >

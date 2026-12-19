@@ -24,7 +24,7 @@ export default function CountryDetail() {
           <span className="text-6xl">{c.flag}</span>
           <div>
             <div className="label-eyebrow mb-2">Destination</div>
-            <h1 className="font-serif text-5xl font-light">{c.name}</h1>
+            <h1 className="font-serif text-5xl font-bold tracking-tight">{c.name}</h1>
             <p className="text-ink-700 mt-2 max-w-3xl">{c.key_facts}</p>
           </div>
         </div>
@@ -40,7 +40,7 @@ export default function CountryDetail() {
             ["Currency", c.currency],
             ["Intakes", c.intakes.join(", ")],
           ].map(([k, v]) => (
-            <div key={k} className="bg-white border border-line p-4 rounded-sm">
+            <div key={k} className="bg-white border border-line p-4 rounded-md">
               <div className="text-[11px] uppercase tracking-[0.15em] text-ink-500 mb-1">{k}</div>
               <div className="font-medium text-sm">{v}</div>
             </div>
@@ -50,12 +50,12 @@ export default function CountryDetail() {
         <div className="mb-10">
           <h3 className="font-serif text-2xl mb-3">Scholarships</h3>
           <div className="flex flex-wrap gap-2">
-            {c.scholarships.map((s) => <span key={s} className="seg-pill" style={{ background: "#FBE8D2", color: "#8A4E18" }}>{s}</span>)}
+            {c.scholarships.map((s) => <span key={s} className="seg-pill" style={{ background: "#FEF3D8", color: "#9A6206" }}>{s}</span>)}
           </div>
         </div>
 
         <h3 className="font-serif text-2xl mb-3">Universities in {c.name}</h3>
-        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="universities-table">
+        <div className="bg-white border border-line rounded-md overflow-x-auto" data-testid="universities-table">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">

@@ -22,7 +22,7 @@ function InviteModal({ open, onClose, onCreated }) {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" data-testid="invite-modal">
-      <form onSubmit={submit} className="bg-white border border-line rounded-sm w-full max-w-md p-7">
+      <form onSubmit={submit} className="bg-white border border-line rounded-md w-full max-w-md p-7">
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-serif text-2xl">Invite teammate</h3>
           <button type="button" onClick={onClose}><X className="w-5 h-5" /></button>
@@ -80,7 +80,7 @@ export default function Team() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Operations · Team</div>
-            <h1 className="font-serif text-4xl sm:text-5xl font-light">Counsellor productivity</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">Counsellor productivity</h1>
             <p className="text-ink-700 mt-2">Workload, conversion and AI score per teammate.</p>
           </div>
           {canManage && (
@@ -90,7 +90,7 @@ export default function Team() {
           )}
         </div>
 
-        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="team-table">
+        <div className="bg-white border border-line rounded-md overflow-x-auto" data-testid="team-table">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
@@ -108,14 +108,14 @@ export default function Team() {
               {!loading && stats.map((s) => (
                 <tr key={s.user_id} className="border-t border-line" data-testid={`team-row-${s.user_id}`}>
                   <td className="px-5 py-3 font-medium">{s.name}</td>
-                  <td className="px-5 py-3"><span className="seg-pill" style={{ background: "#F1EFEA", color: "#5C5853" }}>{s.role.replace("_", " ")}</span></td>
+                  <td className="px-5 py-3"><span className="seg-pill" style={{ background: "#F4F7FD", color: "#5B6B7F" }}>{s.role.replace("_", " ")}</span></td>
                   <td className="px-5 py-3 font-serif text-lg">{s.assigned ?? "—"}</td>
                   <td className="px-5 py-3 text-brand">{s.hot ?? "—"}</td>
                   <td className="px-5 py-3">{s.enrolled ?? "—"}</td>
                   <td className="px-5 py-3">{s.conversion !== null ? `${s.conversion}%` : "—"}</td>
                   <td className="px-5 py-3">
                     {s.avg_score !== null && s.avg_score !== undefined ? (
-                      <span style={{ color: s.avg_score >= 60 ? "#A8351E" : s.avg_score >= 30 ? "#8A4E18" : "#8A857E" }}>
+                      <span style={{ color: s.avg_score >= 60 ? "#B3261E" : s.avg_score >= 30 ? "#9A6206" : "#5B6B7F" }}>
                         {s.avg_score}
                       </span>
                     ) : <span className="text-ink-500">—</span>}

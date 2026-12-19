@@ -5,8 +5,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        serif: ["Fraunces", "ui-serif", "Georgia", "serif"],
-        sans: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+        serif: ["Inter Tight", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -15,26 +15,27 @@ module.exports = {
       },
       colors: {
         // brand palette
-        canvas: "#F9F7F4",
+        canvas: "#F4F7FD",
+        navy: "#192839",
         surface: "#FFFFFF",
-        "surface-alt": "#F1EFEA",
+        "surface-alt": "#EAF0FF",
         ink: {
-          900: "#2D2A26",
-          700: "#5C5853",
-          500: "#8A857E",
+          900: "#192839",
+          700: "#34465E",
+          500: "#5B6B7F",
         },
         brand: {
-          DEFAULT: "#E06D53",
-          hover: "#C95D45",
-          ai: "#D4A373",
+          DEFAULT: "#305EFF",
+          hover: "#2449D6",
+          ai: "#5B8CFF",
         },
         seg: {
-          hot: "#E06D53",
-          warm: "#E89B5F",
-          cold: "#7D9B8E",
-          lost: "#A39F99",
+          hot: "#D64541",
+          warm: "#E8A13D",
+          cold: "#305EFF",
+          lost: "#94A3B8",
         },
-        line: "#E5E2DC",
+        line: "#E3E9F2",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },

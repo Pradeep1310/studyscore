@@ -39,11 +39,11 @@ export default function Login() {
         <div className="relative h-full flex flex-col justify-between p-12 text-white">
           <div className="flex items-center gap-2.5">
             <GraduationCap className="w-7 h-7" strokeWidth={1.5} />
-            <span className="font-serif text-xl">Enrol<span className="text-brand-ai">.</span></span>
+            <span className="font-serif text-xl font-bold tracking-tight">Enrol<span className="text-brand-ai">Pulse</span></span>
           </div>
           <div className="max-w-md">
             <div className="label-eyebrow text-white/80 mb-4">Recovery Platform</div>
-            <h1 className="font-serif text-5xl leading-[1.05] font-light">
+            <h1 className="font-serif text-5xl leading-[1.05] font-bold tracking-tight">
               Turn dormant leads into <em className="text-brand-ai not-italic">enrolled students</em>.
             </h1>
             <p className="mt-5 text-white/80 leading-relaxed">
@@ -57,7 +57,7 @@ export default function Login() {
         <div className="w-full max-w-md" data-testid="login-container">
           <div className="lg:hidden flex items-center gap-2 mb-6">
             <GraduationCap className="w-6 h-6 text-brand" strokeWidth={1.5} />
-            <span className="font-serif text-lg">Enrol<span className="text-brand">.</span></span>
+            <span className="font-serif text-lg font-bold tracking-tight text-ink-900">Enrol<span className="text-brand">Pulse</span></span>
           </div>
 
           <div className="label-eyebrow mb-3">Sign in</div>

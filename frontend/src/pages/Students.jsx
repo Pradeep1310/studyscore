@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import { Plus, Search, Sparkles, X } from "lucide-react";
 
 const SEG = {
-  hot:  { label: "Hot",  bg: "#FCE3DC", text: "#A8351E" },
-  warm: { label: "Warm", bg: "#FBE8D2", text: "#8A4E18" },
-  cold: { label: "Cold", bg: "#DCE7E2", text: "#3C5A4F" },
-  lost: { label: "Lost", bg: "#E8E6E2", text: "#605C56" },
+  hot:  { label: "Hot",  bg: "#FDECEA", text: "#B3261E" },
+  warm: { label: "Warm", bg: "#FEF3D8", text: "#9A6206" },
+  cold: { label: "Cold", bg: "#EAF0FF", text: "#2449D6" },
+  lost: { label: "Lost", bg: "#E3E9F2", text: "#34465E" },
 };
 
 const STAGES = ["inquiry", "shortlisting", "applying", "offer", "visa", "enrolled"];
@@ -47,7 +47,7 @@ function NewStudentModal({ open, onClose, onCreated }) {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" data-testid="new-student-modal">
-      <form onSubmit={submit} className="bg-white border border-line rounded-sm w-full max-w-lg p-7">
+      <form onSubmit={submit} className="bg-white border border-line rounded-md w-full max-w-lg p-7">
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-serif text-2xl">New student</h3>
           <button type="button" onClick={onClose} className="text-ink-500 hover:text-ink-900"><X className="w-5 h-5" /></button>
@@ -130,7 +130,7 @@ export default function Students() {
         <div className="flex items-end justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Pipeline</div>
-            <h1 className="font-serif text-5xl font-light">Students</h1>
+            <h1 className="font-serif text-5xl font-bold tracking-tight">Students</h1>
             <p className="text-ink-700 mt-2">Segment, prioritise, and re-engage with AI assistance.</p>
           </div>
           {isOwner && (
@@ -141,7 +141,7 @@ export default function Students() {
           </button>
           {isOwner && importOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" data-testid="import-modal">
-              <div className="bg-white border border-line rounded-sm w-full max-w-2xl p-7">
+              <div className="bg-white border border-line rounded-md w-full max-w-2xl p-7">
                 <h3 className="font-serif text-2xl mb-2">Import students</h3>
                 <p className="text-sm text-ink-700 mb-3">Paste CSV. First row = headers. Required: <code>full_name</code>. Optional: email, phone, country_interest, course_interest, budget_usd, segment, stage, notes.</p>
                 <textarea data-testid="import-csv-text" value={csvText} onChange={(e) => setCsvText(e.target.value)} rows={10} className="input-flat font-mono text-xs" placeholder="full_name,email,country_interest,course_interest,budget_usd,segment&#10;Aarav Singh,aarav@x.com,United Kingdom,MBA,30000,warm" />
@@ -162,7 +162,7 @@ export default function Students() {
           <button
             data-testid="filter-assigned-me"
             onClick={() => { setAssigned(assigned === "me" ? "" : "me"); }}
-            className={`px-3 py-1.5 rounded-sm text-sm border transition-colors ${
+            className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${
               assigned === "me" ? "border-brand bg-brand/10 text-brand" : "border-line hover:bg-surface-alt"
             }`}
           >
@@ -170,14 +170,14 @@ export default function Students() {
           </button>
           <span className="w-px h-5 bg-line mx-1" />
           {[
-            { k: "", label: "All", count: counts.all, color: "#2D2A26" },
+            { k: "", label: "All", count: counts.all, color: "#192839" },
             ...Object.entries(SEG).map(([k, v]) => ({ k, label: v.label, count: counts[k], color: v.text })),
           ].map((f) => (
             <button
               key={f.k || "all"}
               data-testid={`filter-${f.k || "all"}`}
               onClick={() => setSeg(f.k)}
-              className={`px-3 py-1.5 rounded-sm text-sm border transition-colors ${
+              className={`px-3 py-1.5 rounded-md text-sm border transition-colors ${
                 segment === f.k ? "border-brand bg-brand/10 text-brand" : "border-line hover:bg-surface-alt"
               }`}
             >
@@ -195,7 +195,7 @@ export default function Students() {
         </div>
 
         {/* Table */}
-        <div className="bg-white border border-line rounded-sm overflow-hidden">
+        <div className="bg-white border border-line rounded-md overflow-hidden">
           <table className="w-full text-sm" data-testid="students-table">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">

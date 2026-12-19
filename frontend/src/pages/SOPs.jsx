@@ -15,21 +15,21 @@ export default function SOPs() {
     <Layout>
       <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Operations</div>
-        <h1 className="font-serif text-5xl font-light">SOP Library</h1>
+        <h1 className="font-serif text-5xl font-bold tracking-tight">SOP Library</h1>
         <p className="text-ink-700 mt-2 mb-8">Checklists, audits, scripts, and playbooks used across the agency.</p>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="space-y-2" data-testid="sop-list">
             {list.map((s) => (
               <button key={s.id} onClick={() => setSelected(s)} data-testid={`sop-${s.id}`}
-                className={`w-full text-left p-4 border rounded-sm transition-colors ${selected?.id === s.id ? "border-brand bg-brand/5" : "border-line bg-white hover:border-brand-ai"}`}>
+                className={`w-full text-left p-4 border rounded-md transition-colors ${selected?.id === s.id ? "border-brand bg-brand/5" : "border-line bg-white hover:border-brand-ai"}`}>
                 <div className="text-[10px] uppercase tracking-[0.15em] text-brand-ai font-semibold mb-1">{CAT_LABEL[s.category] || s.category}</div>
                 <div className="font-medium text-sm">{s.title}</div>
                 <div className="text-xs text-ink-500 mt-1 capitalize">stage: {s.stage}</div>
               </button>
             ))}
           </div>
-          <div className="lg:col-span-2 bg-white border border-line rounded-sm p-7" data-testid="sop-detail">
+          <div className="lg:col-span-2 bg-white border border-line rounded-md p-7" data-testid="sop-detail">
             {selected ? (
               <>
                 <div className="label-eyebrow mb-2">{CAT_LABEL[selected.category]}</div>
