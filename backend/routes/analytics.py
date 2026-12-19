@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from core.db import db
 from core.security import get_current_user, require_roles
 from core.tenancy import tenant_filter
+from services.currency import tenant_currency_settings
 
 
 router = APIRouter(tags=["analytics"])
@@ -19,14 +20,22 @@ async def analytics_dashboard(user: dict = Depends(get_current_user)):
     by_stage = {}
     stages = ["inquiry", "shortlisting", "applying", "offer", "visa", "enrolled"]
     for st in stages:
-        by_stage[st] = await db.students.count_documents({**base, "stage": st})
+        # Legacy CSV imports stored "application" for the applying stage.
+        stage_values = [st, "application"] if st == "applying" else [st]
+        by_stage[st] = await db.students.count_documents(
+            {**base, "stage": {"$in": stage_values}})
 
     enrolled = by_stage.get("enrolled", 0)
     conversion = round((enrolled / total) * 100, 1) if total else 0.0
     dormant = by_segment.get("cold", 0) + by_segment.get("lost", 0)
 
     recovered = await db.students.count_documents({**base, "timeline.event": {"$regex": "Recovered"}})
-    revenue_recovered = enrolled * 4000
+    # Estimate only, in the agency's own reporting currency (Settings).
+    # Commission records keep their contracted currency — no conversion.
+    tenant = await db.tenants.find_one(
+        {"id": user.get("tenant_id")}, {"_id": 0}) if user.get("tenant_id") else None
+    money = tenant_currency_settings(tenant)
+    revenue_recovered = enrolled * money["avg_commission_estimate"]
 
     return {
         "total_students": total,
@@ -35,7 +44,10 @@ async def analytics_dashboard(user: dict = Depends(get_current_user)):
         "dormant_pipeline": dormant,
         "recovered_count": recovered,
         "conversion_rate": conversion,
-        "revenue_recovered_usd": revenue_recovered,
+        "revenue_recovered": revenue_recovered,
+        "currency": money["currency"],
+        "currency_locale": money["locale"],
+        "avg_commission_estimate": money["avg_commission_estimate"],
         "funnel": [{"stage": s, "count": by_stage[s]} for s in stages],
     }
 

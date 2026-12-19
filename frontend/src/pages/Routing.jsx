@@ -7,7 +7,7 @@ import { Zap } from "lucide-react";
 const STRATEGIES = [
   { key: "least_busy", label: "Least busy", desc: "Assign to the counsellor with the fewest active students." },
   { key: "round_robin", label: "Round robin", desc: "Distribute evenly across all counsellors in sequence." },
-  { key: "country_match", label: "Country specialist", desc: "Match by country expertise; fallback to least_busy." },
+  { key: "country_match", label: "Country specialist", desc: "Match by country expertise; otherwise assign to the least busy counsellor." },
 ];
 
 export default function Routing() {
@@ -36,7 +36,10 @@ export default function Routing() {
     setRunning(true);
     try {
       const { data } = await api.post("/routing/auto-assign-unassigned");
-      toast.success(`Auto-assigned ${data.assigned} students via ${data.strategy}`);
+      const strategyLabel = STRATEGIES.find((s) => s.key === data.strategy)?.label || "your routing rule";
+      toast.success(data.assigned === 0
+        ? "No unassigned students — everyone already has a counsellor."
+        : `Auto-assigned ${data.assigned} student${data.assigned === 1 ? "" : "s"} using ${strategyLabel}.`);
     } catch { toast.error("Auto-assign failed"); }
     finally { setRunning(false); }
   };

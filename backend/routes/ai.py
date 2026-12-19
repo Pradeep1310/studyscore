@@ -1,4 +1,4 @@
-"""AI Counsellor Assistant — 5 discrete Claude Sonnet 4.5 tasks."""
+"""AI Counsellor Assistant — 5 discrete tasks."""
 from fastapi import APIRouter, Depends, HTTPException
 
 from core.db import db
@@ -6,7 +6,7 @@ from core.logger import logger
 from core.security import get_current_user
 from core.tenancy import now_iso, student_query_filter
 from models.ai import AICounsellorRequest
-from services.ai import build_profile_block, run_counsellor_task
+from services.ai import AI_UNAVAILABLE_MESSAGE, build_profile_block, run_counsellor_task
 
 
 router = APIRouter(tags=["ai"])
@@ -31,7 +31,7 @@ async def ai_counsellor(req: AICounsellorRequest, user: dict = Depends(get_curre
         )
     except Exception as e:
         logger.exception("AI call failed")
-        raise HTTPException(502, f"AI counsellor temporarily unavailable: {e}")
+        raise HTTPException(502, AI_UNAVAILABLE_MESSAGE)
 
     await db.students.update_one(
         {"id": req.student_id},

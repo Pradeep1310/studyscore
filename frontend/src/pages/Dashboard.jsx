@@ -13,6 +13,16 @@ import {
   Cell,
 } from "recharts";
 
+const money = (n, currency = "INR", locale = "en-IN") => {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency", currency, maximumFractionDigits: 0,
+    }).format(n || 0);
+  } catch {
+    return `${currency} ${Math.round(n || 0).toLocaleString(locale)}`;
+  }
+};
+
 const SEGMENT_META = {
   hot: { label: "Hot", color: "#D64541", desc: "Engaged & ready" },
   warm: { label: "Warm", color: "#E8A13D", desc: "Active conversation" },
@@ -252,8 +262,8 @@ export default function Dashboard() {
 
           <Metric
             label="Revenue Recovered"
-            value={`$${(data.revenue_recovered_usd / 1000).toFixed(0)}k`}
-            sub="Based on enrolled commissions"
+            value={money(data.revenue_recovered, data.currency, data.currency_locale)}
+            sub={`Estimated at ${money(data.avg_commission_estimate, data.currency, data.currency_locale)} per enrolment — change in Settings`}
             accent="#305EFF"
             testid="kpi-revenue"
           />

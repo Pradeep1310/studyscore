@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import ReconciliationReportCard from "../components/ReconciliationReportCard";
 import WebhookEmbedCard from "../components/WebhookEmbedCard";
+import CurrencySettingsCard from "../components/CurrencySettingsCard";
 
 const STATUS_META = {
   disconnected:               { label: "Not connected",        tone: "muted"   },
@@ -938,6 +939,10 @@ export default function Settings() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <GoogleAdsCard backendUrl={backendUrl} />
           <MetaAdsCard />
+        </div>
+
+        <div className="mt-6">
+          <CurrencySettingsCard />
         </div>
 
         <div className="mt-6">

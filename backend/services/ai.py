@@ -1,4 +1,4 @@
-"""AI helpers — Claude Sonnet 4.5 via emergentintegrations.
+"""AI helpers (provider/model details stay server-side, never in UI copy).
 
 `ai_counsellor_prompt` returns the per-task system prompt.
 `compute_recovery_score(student)` returns {"score": int 0-100, "reason": str}.
@@ -11,6 +11,13 @@ import anthropic
 from core.config import ANTHROPIC_API_KEY, AI_MODEL, AI_MAX_TOKENS
 
 _client = anthropic.AsyncAnthropic(api_key=ANTHROPIC_API_KEY)
+
+# The ONLY AI failure text a user may ever see. Raw provider errors
+# (invalid key, request_id, status codes) go to server logs only.
+AI_UNAVAILABLE_MESSAGE = (
+    "AI is temporarily unavailable. Please try again in a few minutes. "
+    "If it keeps happening, contact support."
+)
 
 class UserMessage:    
     def __init__(self, text): self.text = text
@@ -82,7 +89,7 @@ def _new_chat(session_id, system_msg):
 
 
 async def run_counsellor_task(session_id: str, task: str, profile_text: str) -> str:
-    """Fire a single Claude call. Raises on failure — caller wraps in 502."""
+    """Fire a single AI call. Raises on failure — caller wraps in 502."""
     system_msg = TASK_PROMPTS[task]
     chat = _new_chat(session_id, system_msg)
     result = await chat.send_message(UserMessage(text=profile_text))

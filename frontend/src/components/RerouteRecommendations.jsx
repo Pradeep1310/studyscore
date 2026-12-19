@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../lib/api";
 import { toast } from "sonner";
+import { friendlyAiError } from "../lib/labels";
 import { ArrowRightLeft, Sparkles, Copy, Check, MessageCircle, Mail, GraduationCap, Gauge } from "lucide-react";
 
 export default function RerouteRecommendations({ student, onStudentUpdate }) {
@@ -41,7 +42,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
       toast.success(`Recovery Score: ${data.score}`);
       if (onStudentUpdate) onStudentUpdate();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Score failed");
+      toast.error(friendlyAiError());
     } finally { setScoring(false); }
   };
 
@@ -52,7 +53,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
       setDrafts((d) => ({ ...d, [ruleId]: { ...(d[ruleId] || {}), [channel]: data } }));
       toast.success(`Message drafted (${channel})`);
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Drafting failed");
+      toast.error(friendlyAiError());
     } finally { setDrafting({ ruleId: null, channel: null }); }
   };
 

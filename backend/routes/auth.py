@@ -33,6 +33,7 @@ async def signup(req: SignupRequest):
         "slug": slug,
         "name": req.agency_name,
         "plan": "free",   # canonical Free-tier default; upgrade via /billing/checkout
+        "currency": "INR",  # agency reporting currency; changeable in Settings
         "billing": {
             "plan": "free",
             "stripe_customer_id": None,

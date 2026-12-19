@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ArrowLeft, Sparkles, Mail, MessageCircle, Lightbulb, Compass, Target, Copy, Check, Send, Bell, Calendar, Gauge, Trash2 } from "lucide-react";
 import RerouteRecommendations from "../components/RerouteRecommendations";
 import StudentDocuments from "../components/StudentDocuments";
+import { sourceLabel, friendlyAiError } from "../lib/labels";
 
 const SEG = {
   hot:  { label: "Hot",  bg: "#FDECEA", text: "#B3261E" },
@@ -70,7 +71,7 @@ export default function StudentDetail() {
       const { data } = await api.post("/ai/counsellor", { student_id: id, task });
       setAiOutput(data.output);
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "AI unavailable");
+      toast.error(friendlyAiError());
     } finally { setAiLoading(false); }
   };
 
@@ -126,7 +127,7 @@ export default function StudentDetail() {
       toast.success(`Recovery Score: ${data.score}`);
       load();
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Score failed");
+      toast.error(friendlyAiError());
     } finally { setScoring(false); }
   };
 
@@ -191,12 +192,12 @@ export default function StudentDetail() {
               </div>
 
               {/* Recovery Score block */}
-              <div className="mt-6 p-4 bg-canvas border border-line rounded-md flex items-center gap-4" data-testid="score-block">
+              <div className="mt-6 p-4 bg-canvas border border-line rounded-md flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4" data-testid="score-block">
                 <div className="flex-shrink-0">
                   <Gauge className="w-5 h-5 text-brand-ai" strokeWidth={1.5} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="label-eyebrow" style={{ color: "#2449D6" }}>AI Recovery Score</div>
+                  <div className="label-eyebrow whitespace-nowrap" style={{ color: "#2449D6" }}>AI Recovery Score</div>
                   {typeof student.recovery_score === "number" ? (
                     <>
                       <div className="font-serif text-3xl font-bold tracking-tight leading-none mt-1" data-testid="score-value">
@@ -209,7 +210,7 @@ export default function StudentDetail() {
                     <div className="text-sm text-ink-500 mt-1">Not yet scored.</div>
                   )}
                 </div>
-                <button onClick={computeScore} disabled={scoring} className="btn-ai flex-shrink-0" data-testid="score-btn">
+                <button onClick={computeScore} disabled={scoring} className="btn-ai flex-shrink-0 self-start sm:self-auto" data-testid="score-btn">
                   <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
                   {scoring ? "Scoring…" : typeof student.recovery_score === "number" ? "Recompute" : "Score now"}
                 </button>
@@ -230,7 +231,7 @@ export default function StudentDetail() {
                 </div>
                 <div>
                   <div className="text-[11px] uppercase tracking-[0.15em] text-ink-500 mb-1">Source</div>
-                  <div className="font-medium capitalize">{student.source || "—"}</div>
+                  <div className="font-medium">{sourceLabel(student.source)}</div>
                 </div>
               </div>
 
@@ -325,7 +326,7 @@ export default function StudentDetail() {
               </div>
               <h3 className="font-serif text-2xl leading-tight mb-2">What should we do for {student.full_name.split(" ")[0]}?</h3>
               <p className="text-sm text-ink-700 mb-5">
-                Claude Sonnet 4.5 analyses the profile and drafts personalised actions.
+                AI analyses the profile and drafts personalised actions.
               </p>
 
               <div className="space-y-2 mb-5">
@@ -362,7 +363,7 @@ export default function StudentDetail() {
                     )}
                   </div>
                   {aiLoading && (
-                    <div className="ai-shimmer font-medium">Generating with Claude Sonnet 4.5…</div>
+                    <div className="ai-shimmer font-medium">AI is drafting…</div>
                   )}
                   {aiOutput && !aiLoading && (
                     <>

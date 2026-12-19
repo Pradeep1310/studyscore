@@ -36,15 +36,10 @@ export default function Layout({ children }) {
 
   useEffect(() => { setMobileOpen(false); }, [loc.pathname]);
 
-  // Prompt existing users (one-time per session) to link a phone if they don't have one.
-  useEffect(() => {
-    if (!user) return;
-    const dismissed = sessionStorage.getItem("erp_link_phone_dismissed");
-    if (!user.phone && !dismissed) {
-      const t = setTimeout(() => setShowLinkPhone(true), 800);
-      return () => clearTimeout(t);
-    }
-  }, [user]);
+  // Phone linking stays manual (sidebar link below) until the OTP sender
+  // (Twilio WhatsApp/SMS) is configured — an auto-modal that cannot send a
+  // code teaches users the product is broken. Re-enable the prompt only
+  // once TWILIO_WHATSAPP_FROM / TWILIO_SMS_FROM are live and tested.
 
   if (!user) { nav("/login"); return null; }
 
