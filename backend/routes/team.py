@@ -53,6 +53,40 @@ async def list_team_users(user: dict = Depends(get_current_user)):
     return users
 
 
+async def _issue_invite(doc: dict) -> bool:
+    """Mint a fresh 72h invite token and email the accept link.
+
+    Any earlier unused invite tokens for this user are invalidated first,
+    so only the newest link works. Returns True only if the email provider
+    accepted the message; the caller surfaces False honestly instead of
+    reporting a silent success.
+    """
+    await db.invites.update_many(
+        {"user_id": doc["id"], "used": False}, {"$set": {"used": True}})
+    token = await _mint_token(db.invites, doc["id"], hours=72)
+    sent = send_email(
+        doc["email"], "You are invited to EnrolPulse",
+        "You have been invited to join your agency on EnrolPulse. "
+        "If you were not expecting this invite, ignore this email.\n\n"
+        f"Accept your invite and set your password (valid 72 hours): "
+        f"{FRONTEND_ORIGIN}/accept-invite?token={token}")
+    await db.users.update_one(
+        {"id": doc["id"]},
+        {"$set": {"invite_email_sent": bool(sent), "invited_at": now_iso()}})
+    doc["invite_email_sent"] = bool(sent)
+    return bool(sent)
+
+
+def _invite_response(doc: dict, sent: bool) -> dict:
+    out = {k: v for k, v in doc.items() if k not in ("password_hash", "_id")}
+    out["invite_email_sent"] = sent
+    if not sent:
+        out["warning"] = (
+            "Invite created, but the invite email could not be sent. "
+            "Use Resend invite from the Team page to try again.")
+    return out
+
+
 @router.post("/team/invite")
 async def invite_team_user(req: InviteUserRequest,
                            user: dict = Depends(require_roles("agency_owner", "manager"))):
@@ -64,14 +98,29 @@ async def invite_team_user(req: InviteUserRequest,
     new_id = str(uuid.uuid4())
     doc = {"id": new_id, "tenant_id": user["tenant_id"], "email": req.email.lower(),
            "full_name": req.full_name, "role": req.role, "is_active": False,
+           "invite_pending": True,
            "password_hash": hash_password(uuid.uuid4().hex),  # unusable until invite accepted
            "created_at": now_iso(), "created_by": user["id"]}
     await db.users.insert_one(doc)
-    token = await _mint_token(db.invites, new_id, hours=72)
-    send_email(doc["email"], "You are invited to EnrolPulse",
-               f"Accept your invite (valid 72 hours): {FRONTEND_ORIGIN}/accept-invite?token={token}")
-    doc.pop("password_hash"); doc.pop("_id", None)
-    return doc
+    # If sending fails the pending user is kept (not silently lost): the
+    # response carries invite_email_sent=False + a warning, and the Team
+    # page offers Resend invite for pending users.
+    sent = await _issue_invite(doc)
+    return _invite_response(doc, sent)
+
+
+@router.post("/team/users/{user_id}/resend-invite")
+async def resend_invite(user_id: str,
+                        user: dict = Depends(require_roles("agency_owner", "manager"))):
+    target = await db.users.find_one(
+        {"id": user_id, "tenant_id": user["tenant_id"]},
+        {"_id": 0, "password_hash": 0})
+    if not target:
+        raise HTTPException(404, "User not found")
+    if not target.get("invite_pending") or target.get("is_active") is not False:
+        raise HTTPException(400, "No pending invite for this user")
+    sent = await _issue_invite(target)
+    return _invite_response(target, sent)
 
 
 @router.post("/team/users/{user_id}/deactivate")
