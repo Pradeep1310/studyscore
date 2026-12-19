@@ -43,3 +43,28 @@
 .lp-foot-in{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.lp-foot a{color:var(--muted);margin-left:18px}
 @media(max-width:900px){.lp-grid,.lp-calc{grid-template-columns:1fr}.lp-cards{grid-template-columns:1fr}.lp h1{font-size:40px}.lp h2{font-size:32px}.lp-links{display:none}.lp-appbody{grid-template-columns:1fr}.lp-side{display:none}.lp-sec{padding:56px 0}.lp-table{font-size:13px}.lp-table th,.lp-table td{padding:10px}}
 @media(prefers-reduced-motion:reduce){.lp *{animation:none!important;transition:none!important}}
+
+/* Mobile ≤640px: one-row nav, legible pricing table, no clipped columns.
+   Desktop untouched. */
+@media(max-width:640px){
+  .lp-wrap{padding:0 16px}
+  .lp-nav-in{height:auto;min-height:60px;padding:8px 0}
+  .lp-logo{font-size:20px}
+  .lp-nav .lp-cta{gap:8px;flex-wrap:nowrap}
+  .lp-nav .lp-btn{padding:10px 14px;font-size:14px;white-space:nowrap}
+  .lp-nav .lp-btn-ghost{border-color:transparent;padding:10px 6px}
+  .lp-hero{padding:48px 0 44px}
+  .lp h1{font-size:36px}
+  .lp-sub{font-size:17px}
+  .lp-main{padding:16px}
+  .lp-row{font-size:13px}
+  .lp-pill{white-space:normal;text-align:right}
+  .lp-card,.lp-result{padding:20px}
+  .lp-result b{font-size:34px}
+  .lp-table{font-size:12px}
+  .lp-table th,.lp-table td{padding:8px 6px}
+  .lp-price{font-size:19px}
+  .lp-table .lp-btn{padding:8px 10px;font-size:13px}
+  .lp-final{padding:56px 0}
+  .lp-foot a{margin-left:12px}
+}
