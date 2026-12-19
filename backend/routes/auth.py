@@ -133,5 +133,6 @@ async def accept_invite(req: AcceptInviteRequest):
         raise HTTPException(400, "Password must be at least 8 characters")
     doc = await _consume_token(db.invites, req.token)
     await db.users.update_one({"id": doc["user_id"]},
-        {"$set": {"password_hash": hash_password(req.password), "is_active": True}})
+        {"$set": {"password_hash": hash_password(req.password), "is_active": True,
+                  "invite_pending": False}})
     return {"ok": True}

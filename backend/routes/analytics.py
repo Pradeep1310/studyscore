@@ -55,6 +55,8 @@ async def team_analytics(user: dict = Depends(require_roles("agency_owner", "man
         if not assigned:
             results.append({
                 "user_id": u["id"], "name": u["full_name"], "role": u["role"],
+                "email": u.get("email"), "is_active": u.get("is_active", True),
+                "invite_pending": bool(u.get("invite_pending")),
                 "assigned": 0, "hot": 0, "enrolled": 0, "conversion": 0.0,
                 "avg_score": None,
             })
@@ -65,6 +67,8 @@ async def team_analytics(user: dict = Depends(require_roles("agency_owner", "man
         avg_score = round(sum(scores) / len(scores), 1) if scores else None
         results.append({
             "user_id": u["id"], "name": u["full_name"], "role": u["role"],
+            "email": u.get("email"), "is_active": u.get("is_active", True),
+            "invite_pending": bool(u.get("invite_pending")),
             "assigned": len(assigned), "hot": hot, "enrolled": enrolled,
             "conversion": round((enrolled / len(assigned)) * 100, 1),
             "avg_score": avg_score,
