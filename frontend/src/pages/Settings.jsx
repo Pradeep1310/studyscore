@@ -19,10 +19,10 @@ const STATUS_META = {
 };
 
 const TONE_STYLES = {
-  muted:   { color: "#5C5853", bg: "#F1EFEA" },
-  warning: { color: "#8A4E18", bg: "#FBE8D2" },
-  success: { color: "#3C5A4F", bg: "#DCE7E2" },
-  danger:  { color: "#A8351E", bg: "#FCE3DC" },
+  muted:   { color: "#5B6B7F", bg: "#F4F7FD" },
+  warning: { color: "#9A6206", bg: "#FEF3D8" },
+  success: { color: "#177245", bg: "#E2F3E9" },
+  danger:  { color: "#B3261E", bg: "#FDECEA" },
 };
 
 // -------- Utility: 10-digit customer ID → XXX-XXX-XXXX display --------
@@ -156,7 +156,7 @@ function GoogleAdsCard({ backendUrl }) {
   // -------- Render --------
 
   if (loading) return (
-    <div className="bg-white border border-line rounded-sm p-7" data-testid="google-card-loading">
+    <div className="bg-white border border-line rounded-md p-7" data-testid="google-card-loading">
       <div className="flex items-center gap-2 text-ink-500">
         <Loader2 className="w-4 h-4 animate-spin" /> Loading…
       </div>
@@ -168,12 +168,12 @@ function GoogleAdsCard({ backendUrl }) {
   const toneStyle = TONE_STYLES[meta.tone];
 
   return (
-    <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="google-ads-card">
+    <div className="bg-white border border-line rounded-md overflow-hidden" data-testid="google-ads-card">
       {/* Header */}
       <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-sm flex items-center justify-center flex-shrink-0" style={{ background: "#FCE3DC" }}>
-            <Chrome className="w-5 h-5" strokeWidth={1.5} style={{ color: "#A8351E" }} />
+          <div className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: "#FDECEA" }}>
+            <Chrome className="w-5 h-5" strokeWidth={1.5} style={{ color: "#B3261E" }} />
           </div>
           <div>
             <div className="label-eyebrow mb-1">Advertising · Customer Match</div>
@@ -215,8 +215,8 @@ function GoogleAdsCard({ backendUrl }) {
         {status === "connected_pending_config" && (
           <div data-testid="google-state-pending-config" className="space-y-5">
             <div
-              className="border rounded-sm p-3 text-sm flex items-start gap-2"
-              style={{ borderColor: "#3C5A4F44", background: "#DCE7E244", color: "#3C5A4F" }}
+              className="border rounded-md p-3 text-sm flex items-start gap-2"
+              style={{ borderColor: "#17724544", background: "#E2F3E944", color: "#177245" }}
             >
               <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" strokeWidth={1.5} />
               <span>
@@ -298,7 +298,7 @@ function GoogleAdsCard({ backendUrl }) {
                 </button>
               </div>
               {jobs.length === 0 ? (
-                <div className="text-sm text-ink-500 py-4 text-center border border-line rounded-sm">
+                <div className="text-sm text-ink-500 py-4 text-center border border-line rounded-md">
                   No sync jobs yet. New Cold/Lost transitions will appear here.
                 </div>
               ) : (
@@ -330,12 +330,12 @@ function GoogleAdsCard({ backendUrl }) {
         {status === "reauth_required" && (
           <div
             data-testid="google-state-reauth"
-            className="border rounded-sm p-4 flex items-start gap-3"
-            style={{ borderColor: "#8A4E1855", background: "#FBE8D255" }}
+            className="border rounded-md p-4 flex items-start gap-3"
+            style={{ borderColor: "#9A620655", background: "#FEF3D855" }}
           >
-            <AlertTriangle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#8A4E18" }} />
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#9A6206" }} />
             <div className="flex-1">
-              <p className="text-sm mb-3" style={{ color: "#8A4E18" }}>
+              <p className="text-sm mb-3" style={{ color: "#9A6206" }}>
                 Google access has expired or was revoked. Reconnect to resume syncing.
               </p>
               <button onClick={startConnect} data-testid="google-reconnect-btn" className="btn-primary">
@@ -349,12 +349,12 @@ function GoogleAdsCard({ backendUrl }) {
         {status === "error" && (
           <div
             data-testid="google-state-error"
-            className="border rounded-sm p-4 flex items-start gap-3"
-            style={{ borderColor: "#A8351E55", background: "#FCE3DC55" }}
+            className="border rounded-md p-4 flex items-start gap-3"
+            style={{ borderColor: "#B3261E55", background: "#FDECEA55" }}
           >
-            <XCircle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#A8351E" }} />
+            <XCircle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#B3261E" }} />
             <div className="flex-1">
-              <p className="text-sm font-medium mb-1" style={{ color: "#A8351E" }}>
+              <p className="text-sm font-medium mb-1" style={{ color: "#B3261E" }}>
                 {ga.last_error?.code || "Connection error"}
               </p>
               <p className="text-sm mb-3 text-ink-700">
@@ -477,7 +477,7 @@ function ConfigForm({
 
 function SummaryStat({ label, value, testid }) {
   return (
-    <div className="border border-line rounded-sm p-3" data-testid={testid}>
+    <div className="border border-line rounded-md p-3" data-testid={testid}>
       <div className="text-[10px] uppercase tracking-[0.15em] text-ink-500 mb-1">{label}</div>
       <div className="text-sm font-medium text-ink-900 truncate" title={value}>{value}</div>
     </div>
@@ -485,17 +485,17 @@ function SummaryStat({ label, value, testid }) {
 }
 
 const JOB_STATUS_STYLES = {
-  queued:           { color: "#5C5853", bg: "#F1EFEA" },
-  running:          { color: "#8A4E18", bg: "#FBE8D2" },
-  succeeded:        { color: "#3C5A4F", bg: "#DCE7E2" },
-  failed_retryable: { color: "#8A4E18", bg: "#FBE8D2" },
-  dead_letter:     { color: "#A8351E", bg: "#FCE3DC" },
-  skipped_reauth:  { color: "#5C5853", bg: "#F1EFEA" },
+  queued:           { color: "#5B6B7F", bg: "#F4F7FD" },
+  running:          { color: "#9A6206", bg: "#FEF3D8" },
+  succeeded:        { color: "#177245", bg: "#E2F3E9" },
+  failed_retryable: { color: "#9A6206", bg: "#FEF3D8" },
+  dead_letter:     { color: "#B3261E", bg: "#FDECEA" },
+  skipped_reauth:  { color: "#5B6B7F", bg: "#F4F7FD" },
 };
 
 function JobsTable({ jobs }) {
   return (
-    <div className="border border-line rounded-sm overflow-x-auto" data-testid="google-jobs-table">
+    <div className="border border-line rounded-md overflow-x-auto" data-testid="google-jobs-table">
       <table className="w-full text-xs">
         <thead>
           <tr className="bg-surface-alt/60 text-left text-[10px] uppercase tracking-[0.12em] text-ink-500">
@@ -644,7 +644,7 @@ function MetaAdsCard() {
   };
 
   if (loading) return (
-    <div className="bg-white border border-line rounded-sm p-7" data-testid="meta-card-loading">
+    <div className="bg-white border border-line rounded-md p-7" data-testid="meta-card-loading">
       <div className="flex items-center gap-2 text-ink-500">
         <Loader2 className="w-4 h-4 animate-spin" /> Loading…
       </div>
@@ -656,11 +656,11 @@ function MetaAdsCard() {
   const toneStyle = TONE_STYLES[meta.tone];
 
   return (
-    <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="meta-ads-card">
+    <div className="bg-white border border-line rounded-md overflow-hidden" data-testid="meta-ads-card">
       <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-sm flex items-center justify-center flex-shrink-0" style={{ background: "#DCE7E2" }}>
-            <Facebook className="w-5 h-5" strokeWidth={1.5} style={{ color: "#3C5A4F" }} />
+          <div className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: "#E2F3E9" }}>
+            <Facebook className="w-5 h-5" strokeWidth={1.5} style={{ color: "#177245" }} />
           </div>
           <div>
             <div className="label-eyebrow mb-1">Advertising · Custom Audiences</div>
@@ -700,8 +700,8 @@ function MetaAdsCard() {
         {status === "connected_pending_config" && (
           <div data-testid="meta-state-pending-config" className="space-y-5">
             <div
-              className="border rounded-sm p-3 text-sm flex items-start gap-2"
-              style={{ borderColor: "#3C5A4F44", background: "#DCE7E244", color: "#3C5A4F" }}
+              className="border rounded-md p-3 text-sm flex items-start gap-2"
+              style={{ borderColor: "#17724544", background: "#E2F3E944", color: "#177245" }}
             >
               <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" strokeWidth={1.5} />
               <span>
@@ -758,7 +758,7 @@ function MetaAdsCard() {
                 </button>
               </div>
               {jobs.length === 0 ? (
-                <div className="text-sm text-ink-500 py-4 text-center border border-line rounded-sm">
+                <div className="text-sm text-ink-500 py-4 text-center border border-line rounded-md">
                   No sync jobs yet. New Cold/Lost transitions will appear here.
                 </div>
               ) : (
@@ -781,12 +781,12 @@ function MetaAdsCard() {
         {status === "reauth_required" && (
           <div
             data-testid="meta-state-reauth"
-            className="border rounded-sm p-4 flex items-start gap-3"
-            style={{ borderColor: "#8A4E1855", background: "#FBE8D255" }}
+            className="border rounded-md p-4 flex items-start gap-3"
+            style={{ borderColor: "#9A620655", background: "#FEF3D855" }}
           >
-            <AlertTriangle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#8A4E18" }} />
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#9A6206" }} />
             <div className="flex-1">
-              <p className="text-sm mb-3" style={{ color: "#8A4E18" }}>
+              <p className="text-sm mb-3" style={{ color: "#9A6206" }}>
                 Meta access has expired or was revoked. Reconnect to resume syncing.
               </p>
               <button onClick={startConnect} data-testid="meta-reconnect-btn" className="btn-primary">
@@ -799,12 +799,12 @@ function MetaAdsCard() {
         {status === "error" && (
           <div
             data-testid="meta-state-error"
-            className="border rounded-sm p-4 flex items-start gap-3"
-            style={{ borderColor: "#A8351E55", background: "#FCE3DC55" }}
+            className="border rounded-md p-4 flex items-start gap-3"
+            style={{ borderColor: "#B3261E55", background: "#FDECEA55" }}
           >
-            <XCircle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#A8351E" }} />
+            <XCircle className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: "#B3261E" }} />
             <div className="flex-1">
-              <p className="text-sm font-medium mb-1" style={{ color: "#A8351E" }}>
+              <p className="text-sm font-medium mb-1" style={{ color: "#B3261E" }}>
                 {ma.last_error?.code || "Connection error"}
               </p>
               <p className="text-sm mb-3 text-ink-700">
@@ -929,7 +929,7 @@ export default function Settings() {
     <Layout>
       <div className="px-4 sm:px-10 py-10 max-w-7xl" data-testid="settings-integrations-page">
         <div className="label-eyebrow mb-3">Settings</div>
-        <h1 className="font-serif text-5xl font-light mb-2">Integrations</h1>
+        <h1 className="font-serif text-5xl font-bold tracking-tight mb-2">Integrations</h1>
         <p className="text-ink-700 mb-8 max-w-2xl">
           Connect advertising platforms so dormant Cold / Lost students automatically feed re-marketing audiences.
           Only the ad platform sees hashed identifiers — raw emails and phones never leave this workspace.

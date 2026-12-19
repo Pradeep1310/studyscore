@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { LayoutGrid, List } from "lucide-react";
 
 const SEG_COLS = [
-  { key: "hot",  label: "Hot",  tint: "#FCE3DC", text: "#A8351E" },
-  { key: "warm", label: "Warm", tint: "#FBE8D2", text: "#8A4E18" },
-  { key: "cold", label: "Cold", tint: "#DCE7E2", text: "#3C5A4F" },
-  { key: "lost", label: "Lost", tint: "#E8E6E2", text: "#605C56" },
+  { key: "hot",  label: "Hot",  tint: "#FDECEA", text: "#B3261E" },
+  { key: "warm", label: "Warm", tint: "#FEF3D8", text: "#9A6206" },
+  { key: "cold", label: "Cold", tint: "#E2F3E9", text: "#177245" },
+  { key: "lost", label: "Lost", tint: "#E3E9F2", text: "#34465E" },
 ];
 const STAGE_COLS = [
   { key: "inquiry", label: "Inquiry" },
@@ -18,7 +18,7 @@ const STAGE_COLS = [
   { key: "offer", label: "Offer" },
   { key: "visa", label: "Visa" },
   { key: "enrolled", label: "Enrolled" },
-].map((c) => ({ ...c, tint: "#F1EFEA", text: "#5C5853" }));
+].map((c) => ({ ...c, tint: "#F4F7FD", text: "#5B6B7F" }));
 
 export default function Kanban() {
   const [students, setStudents] = useState([]);
@@ -65,10 +65,10 @@ export default function Kanban() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
           <div>
             <div className="label-eyebrow mb-3">Pipeline · Board</div>
-            <h1 className="font-serif text-4xl sm:text-5xl font-light">Kanban</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">Kanban</h1>
             <p className="text-ink-700 mt-2">Drag students to update their {dimension}.</p>
           </div>
-          <div className="flex items-center border border-line rounded-sm overflow-hidden self-start sm:self-auto">
+          <div className="flex items-center border border-line rounded-md overflow-hidden self-start sm:self-auto">
             <button
               onClick={() => setDimension("segment")}
               data-testid="kanban-toggle-segment"
@@ -94,7 +94,7 @@ export default function Kanban() {
     <div
       key={col.key}
       data-testid={`kanban-col-${col.key}`}
-      className="bg-white border border-line rounded-sm min-h-[400px] flex flex-col w-72 flex-shrink-0"
+      className="bg-white border border-line rounded-md min-h-[400px] flex flex-col w-72 flex-shrink-0"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => onDrop(col.key, e)}
               >
@@ -110,7 +110,7 @@ export default function Kanban() {
                       onDragStart={(e) => { setDragId(s.id); e.dataTransfer.setData("text/plain", s.id); }}
                       onClick={() => nav(`/students/${s.id}`)}
                       data-testid={`kanban-card-${s.id}`}
-                      className="bg-white border border-line p-3 rounded-sm cursor-move hover:border-brand transition-colors"
+                      className="bg-white border border-line p-3 rounded-md cursor-move hover:border-brand transition-colors"
                     >
                       <div className="text-sm font-medium text-ink-900 truncate">{s.full_name}</div>
                       <div className="text-xs text-ink-500 truncate">{s.country_interest || "—"} · {s.course_interest || ""}</div>

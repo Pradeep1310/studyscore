@@ -52,18 +52,18 @@ export default function Layout({ children }) {
 
   const sidebarInner = (isMobile) => (
     <>
-      <div className="px-6 py-7 border-b border-line flex items-center justify-between">
+      <div className="px-6 py-7 border-b border-white/10 flex items-center justify-between">
         <Link to="/dashboard" className="flex items-center gap-2.5">
-          <GraduationCap className="w-6 h-6 text-brand" strokeWidth={1.5} />
+          <GraduationCap className="w-6 h-6 text-brand-ai" strokeWidth={1.5} />
           <div>
-            <div className="font-serif text-lg leading-none">Enrol<span className="text-brand">.</span></div>
-            <div className="text-[10px] tracking-[0.18em] uppercase text-ink-500 mt-1">Recovery Platform</div>
+            <div className="font-serif text-lg leading-none font-bold tracking-tight text-white">Enrol<span className="text-brand-ai">Pulse</span></div>
+            <div className="text-[10px] tracking-[0.18em] uppercase text-[#94A3B8] mt-1">Recovery Platform</div>
           </div>
         </Link>
         {isMobile && (
           <button
             onClick={() => setMobileOpen(false)}
-            className="text-ink-700 hover:text-ink-900"
+            className="text-[#C4D2E4] hover:text-white"
             data-testid="sidebar-close-btn"
             aria-label="Close menu"
           >
@@ -81,7 +81,7 @@ export default function Layout({ children }) {
               key={n.to}
               to={n.to}
               data-testid={`nav-${n.label.toLowerCase().replace(/\s+/g, "-")}`}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-sm text-sm font-medium transition-colors ${active ? "bg-brand/10 text-brand" : "text-ink-700 hover:bg-surface-alt"}`}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${active ? "bg-brand text-white" : "text-[#C4D2E4] hover:bg-white/10 hover:text-white"}`}
             >
               <Icon className="w-4 h-4" strokeWidth={1.5} />
               {n.label}
@@ -90,19 +90,19 @@ export default function Layout({ children }) {
         })}
       </nav>
 
-      <div className="p-4 border-t border-line">
-        <div className="text-xs text-ink-500 mb-1 uppercase tracking-[0.15em]">{user.role.replace("_", " ")}</div>
-        <div className="text-sm font-medium text-ink-900 truncate" data-testid="user-name">{user.full_name}</div>
-        {tenant && <div className="text-xs text-ink-500 truncate mt-0.5" data-testid="tenant-name">{tenant.name}</div>}
+      <div className="p-4 border-t border-white/10">
+        <div className="text-xs text-[#94A3B8] mb-1 uppercase tracking-[0.15em]">{user.role.replace("_", " ")}</div>
+        <div className="text-sm font-medium text-white truncate" data-testid="user-name">{user.full_name}</div>
+        {tenant && <div className="text-xs text-[#94A3B8] truncate mt-0.5" data-testid="tenant-name">{tenant.name}</div>}
         {user.phone ? (
-          <div className="text-xs text-ink-500 mt-0.5 flex items-center gap-1" data-testid="user-phone">
+          <div className="text-xs text-[#94A3B8] mt-0.5 flex items-center gap-1" data-testid="user-phone">
             <Smartphone className="w-3 h-3" /> {user.phone}
           </div>
         ) : (
           <button
             onClick={() => setShowLinkPhone(true)}
             data-testid="link-phone-trigger"
-            className="text-xs text-brand mt-1.5 flex items-center gap-1 hover:underline"
+            className="text-xs text-brand-ai mt-1.5 flex items-center gap-1 hover:underline"
           >
             <Smartphone className="w-3 h-3" /> Link phone for mobile login
           </button>
@@ -110,7 +110,7 @@ export default function Layout({ children }) {
         <button
           onClick={logout}
           data-testid="logout-btn"
-          className="mt-3 w-full flex items-center justify-center gap-2 text-sm text-ink-700 hover:text-brand py-2 border border-line hover:border-brand rounded-sm transition-colors"
+          className="mt-3 w-full flex items-center justify-center gap-2 text-sm text-[#C4D2E4] hover:text-white py-2 border border-white/20 hover:border-white/40 rounded-md transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} /> Sign out
         </button>
@@ -132,14 +132,14 @@ export default function Layout({ children }) {
         </button>
         <div className="flex items-center gap-2">
           <GraduationCap className="w-5 h-5 text-brand" strokeWidth={1.5} />
-          <span className="font-serif">Enrol<span className="text-brand">.</span></span>
+          <span className="font-serif font-bold tracking-tight text-ink-900">Enrol<span className="text-brand">Pulse</span></span>
         </div>
         <div className="w-9" />
       </div>
 
       {/* Sidebar — desktop static, mobile slide-over */}
       <aside
-        className="hidden lg:flex w-64 bg-white border-r border-line flex-col"
+        className="hidden lg:flex w-64 bg-navy flex-col"
         data-testid="app-sidebar"
       >
         {sidebarInner(false)}
@@ -148,7 +148,7 @@ export default function Layout({ children }) {
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-40 flex" data-testid="mobile-sidebar-overlay">
           <div className="absolute inset-0 bg-ink-900/40" onClick={() => setMobileOpen(false)} />
-          <aside className="relative bg-white border-r border-line w-72 max-w-[85vw] flex flex-col">
+          <aside className="relative bg-navy w-72 max-w-[85vw] flex flex-col">
             {sidebarInner(true)}
           </aside>
         </div>

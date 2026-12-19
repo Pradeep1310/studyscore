@@ -64,7 +64,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
 
   if (loading) {
     return (
-      <div className="bg-white border border-line rounded-sm p-7" data-testid="reroute-panel-loading">
+      <div className="bg-white border border-line rounded-md p-7" data-testid="reroute-panel-loading">
         <p className="text-ink-500">Computing recommendations…</p>
       </div>
     );
@@ -72,7 +72,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
 
   if (!data || data.recommendations.length === 0) {
     return (
-      <div className="bg-white border border-line rounded-sm p-7" data-testid="reroute-panel-empty">
+      <div className="bg-white border border-line rounded-md p-7" data-testid="reroute-panel-empty">
         <div className="flex items-center gap-2 mb-2">
           <ArrowRightLeft className="w-5 h-5 text-brand" />
           <div className="label-eyebrow">Recovery Recommendations</div>
@@ -88,7 +88,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
   }
 
   return (
-    <div className="bg-white border border-line rounded-sm overflow-hidden" data-testid="reroute-panel">
+    <div className="bg-white border border-line rounded-md overflow-hidden" data-testid="reroute-panel">
       <div className="h-1 bg-brand" />
       <div className="p-6">
         <div className="flex items-center gap-2 mb-1">
@@ -106,15 +106,15 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
 
         {/* Dual-signal banner: AI Recovery Score + best re-route */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5" data-testid="dual-signal-banner">
-          <div className="border border-line rounded-sm p-4 bg-canvas/40 flex items-center gap-3" data-testid="score-signal">
+          <div className="border border-line rounded-md p-4 bg-canvas/40 flex items-center gap-3" data-testid="score-signal">
             <Gauge className="w-5 h-5 text-brand-ai flex-shrink-0" strokeWidth={1.5} />
             <div className="flex-1 min-w-0">
-              <div className="text-[10px] uppercase tracking-wide text-ink-500" style={{ color: "#9C703C" }}>
+              <div className="text-[10px] uppercase tracking-wide text-ink-500" style={{ color: "#2449D6" }}>
                 Likelihood to convert
               </div>
               {typeof localScore.score === "number" ? (
                 <>
-                  <div className="font-serif text-2xl font-light leading-none mt-0.5" data-testid="reroute-score-value">
+                  <div className="font-serif text-2xl font-bold tracking-tight leading-none mt-0.5" data-testid="reroute-score-value">
                     {localScore.score}<span className="text-sm text-ink-500"> / 100</span>
                   </div>
                   {localScore.reason && (
@@ -135,11 +135,11 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
               {scoring ? "…" : typeof localScore.score === "number" ? "Recompute" : "Score"}
             </button>
           </div>
-          <div className="border border-line rounded-sm p-4 bg-canvas/40 flex items-center gap-3" data-testid="best-reroute-signal">
+          <div className="border border-line rounded-md p-4 bg-canvas/40 flex items-center gap-3" data-testid="best-reroute-signal">
             <ArrowRightLeft className="w-5 h-5 text-brand flex-shrink-0" strokeWidth={1.5} />
             <div className="flex-1 min-w-0">
               <div className="text-[10px] uppercase tracking-wide text-brand">Best re-route</div>
-              <div className="font-serif text-2xl font-light leading-none mt-0.5">
+              <div className="font-serif text-2xl font-bold tracking-tight leading-none mt-0.5">
                 {data.recommendations[0].recommended_destination}
               </div>
               {data.recommendations[0].destination_details && (
@@ -157,7 +157,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
             const d = rec.destination_details;
             const isOpen = openRule === rec.rule_id;
             return (
-              <div key={rec.rule_id} className="border border-line rounded-sm overflow-hidden" data-testid={`reroute-card-${rec.recommended_destination}`}>
+              <div key={rec.rule_id} className="border border-line rounded-md overflow-hidden" data-testid={`reroute-card-${rec.recommended_destination}`}>
                 <button
                   onClick={() => setOpenRule(isOpen ? null : rec.rule_id)}
                   className={`w-full text-left px-4 py-3 flex items-center justify-between transition-colors ${isOpen ? "bg-brand/5" : "bg-white hover:bg-surface-alt"}`}
@@ -217,7 +217,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
                         <div className="text-[10px] uppercase tracking-wide text-ink-500 mb-2">Objection-handling scripts</div>
                         <div className="space-y-2">
                           {rec.objection_scripts.map((s, i) => (
-                            <div key={i} className="bg-white border border-line rounded-sm p-3">
+                            <div key={i} className="bg-white border border-line rounded-md p-3">
                               <div className="text-xs font-semibold text-ink-900 mb-1">{s.objection}</div>
                               <div className="text-xs text-ink-700">{s.response}</div>
                             </div>
@@ -250,7 +250,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
                       </div>
 
                       {drafts[rec.rule_id]?.whatsapp && (
-                        <div className="mt-3 bg-white border border-line rounded-sm p-3" data-testid={`whatsapp-output-${rec.recommended_destination}`}>
+                        <div className="mt-3 bg-white border border-line rounded-md p-3" data-testid={`whatsapp-output-${rec.recommended_destination}`}>
                           <div className="flex justify-between items-center mb-2">
                             <div className="text-[10px] uppercase tracking-wide text-ink-500">WhatsApp draft · {rec.recommended_destination}</div>
                             <button onClick={() => copy(drafts[rec.rule_id].whatsapp.message, `wa-${rec.rule_id}`)} className="text-xs text-ink-700 hover:text-brand flex items-center gap-1">
@@ -261,7 +261,7 @@ export default function RerouteRecommendations({ student, onStudentUpdate }) {
                         </div>
                       )}
                       {drafts[rec.rule_id]?.email && (
-                        <div className="mt-3 bg-white border border-line rounded-sm p-3" data-testid={`email-output-${rec.recommended_destination}`}>
+                        <div className="mt-3 bg-white border border-line rounded-md p-3" data-testid={`email-output-${rec.recommended_destination}`}>
                           <div className="flex justify-between items-center mb-2">
                             <div className="text-[10px] uppercase tracking-wide text-ink-500">Email draft · {rec.recommended_destination}</div>
                             <button onClick={() => copy(drafts[rec.rule_id].email.message, `em-${rec.rule_id}`)} className="text-xs text-ink-700 hover:text-brand flex items-center gap-1">

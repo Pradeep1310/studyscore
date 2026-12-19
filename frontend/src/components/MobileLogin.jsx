@@ -62,7 +62,7 @@ export default function MobileLogin() {
             onClick={() => sendOTP("whatsapp")}
             disabled={sending}
             data-testid="mobile-send-whatsapp"
-            className="border border-line rounded-sm py-3 px-3 text-sm font-medium hover:border-brand hover:bg-brand/5 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            className="border border-line rounded-md py-3 px-3 text-sm font-medium hover:border-brand hover:bg-brand/5 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
             WhatsApp
@@ -72,7 +72,7 @@ export default function MobileLogin() {
             onClick={() => sendOTP("sms")}
             disabled={sending}
             data-testid="mobile-send-sms"
-            className="border border-line rounded-sm py-3 px-3 text-sm font-medium hover:border-brand hover:bg-brand/5 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            className="border border-line rounded-md py-3 px-3 text-sm font-medium hover:border-brand hover:bg-brand/5 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <Phone className="w-4 h-4" strokeWidth={1.5} />
             SMS

@@ -17,10 +17,10 @@ const ACTION_ICON = {
 };
 
 const TONES = {
-  muted:   { color: "#5C5853", bg: "#F1EFEA" },
-  warning: { color: "#8A4E18", bg: "#FBE8D2" },
-  success: { color: "#3C5A4F", bg: "#DCE7E2" },
-  danger:  { color: "#A8351E", bg: "#FCE3DC" },
+  muted:   { color: "#5B6B7F", bg: "#F4F7FD" },
+  warning: { color: "#9A6206", bg: "#FEF3D8" },
+  success: { color: "#177245", bg: "#E2F3E9" },
+  danger:  { color: "#B3261E", bg: "#FDECEA" },
 };
 
 const ACTION_OPTIONS = [
@@ -74,7 +74,7 @@ export default function AuditLogs() {
             <div className="label-eyebrow mb-3 flex items-center gap-2">
               <Shield className="w-3.5 h-3.5" strokeWidth={1.5} /> Compliance
             </div>
-            <h1 className="font-serif text-4xl sm:text-5xl font-light">Audit Logs</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">Audit Logs</h1>
             <p className="text-ink-700 mt-2 max-w-2xl">
               Every status transition, purge, and integration trigger is written here.
               Immutable · tenant-scoped · owner-only visibility.
@@ -116,7 +116,7 @@ export default function AuditLogs() {
         </div>
 
         {/* Table */}
-        <div className="bg-white border border-line rounded-sm overflow-x-auto">
+        <div className="bg-white border border-line rounded-md overflow-x-auto">
           <table className="w-full text-sm" data-testid="audit-log-table">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-[10px] uppercase tracking-[0.12em] text-ink-500">
@@ -151,7 +151,7 @@ export default function AuditLogs() {
                     </td>
                     <td className="px-5 py-3">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium"
                         style={{ background: tone.bg, color: tone.color }}
                       >
                         <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />

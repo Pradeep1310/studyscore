@@ -72,7 +72,7 @@ function DestinationsPanel() {
           <button onClick={() => setImportOpen(true)} className="btn-secondary flex items-center gap-2" data-testid="dest-import-btn">
             <Upload className="w-4 h-4" /> Import CSV
           </button>
-          <button onClick={() => setClearOpen(true)} className="border border-destructive/40 text-destructive hover:bg-destructive/5 rounded-sm px-4 py-2 font-medium transition-colors flex items-center gap-2" data-testid="dest-clear-btn">
+          <button onClick={() => setClearOpen(true)} className="border border-destructive/40 text-destructive hover:bg-destructive/5 rounded-md px-4 py-2 font-medium transition-colors flex items-center gap-2" data-testid="dest-clear-btn">
             <Trash className="w-4 h-4" /> Clear all
           </button>
           <button onClick={() => setEditing(blank())} className="btn-primary flex items-center gap-2" data-testid="add-destination-btn">
@@ -82,7 +82,7 @@ function DestinationsPanel() {
       </div>
 
       {editing && (
-        <div className="bg-white border border-line rounded-sm p-6 mb-5" data-testid="destination-editor">
+        <div className="bg-white border border-line rounded-md p-6 mb-5" data-testid="destination-editor">
           <h3 className="font-serif text-2xl mb-4">{editing.id ? "Edit" : "New"} destination</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Country name</label>
@@ -107,7 +107,7 @@ function DestinationsPanel() {
         </div>
       )}
 
-      <div className="bg-white border border-line rounded-sm overflow-x-auto">
+      <div className="bg-white border border-line rounded-md overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
@@ -218,7 +218,7 @@ function RulesPanel() {
           <button onClick={() => setImportOpen(true)} className="btn-secondary flex items-center gap-2" data-testid="rule-import-btn">
             <Upload className="w-4 h-4" /> Import CSV
           </button>
-          <button onClick={() => setClearOpen(true)} className="border border-destructive/40 text-destructive hover:bg-destructive/5 rounded-sm px-4 py-2 font-medium transition-colors flex items-center gap-2" data-testid="rule-clear-btn">
+          <button onClick={() => setClearOpen(true)} className="border border-destructive/40 text-destructive hover:bg-destructive/5 rounded-md px-4 py-2 font-medium transition-colors flex items-center gap-2" data-testid="rule-clear-btn">
             <Trash className="w-4 h-4" /> Clear all
           </button>
           <button onClick={() => setEditing(blank())} className="btn-primary flex items-center gap-2" data-testid="add-rule-btn">
@@ -228,7 +228,7 @@ function RulesPanel() {
       </div>
 
       {editing && (
-        <div className="bg-white border border-line rounded-sm p-6 mb-5" data-testid="rule-editor">
+        <div className="bg-white border border-line rounded-md p-6 mb-5" data-testid="rule-editor">
           <h3 className="font-serif text-2xl mb-4">{editing.id ? "Edit" : "New"} re-routing rule</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Original destination</label>
@@ -270,7 +270,7 @@ function RulesPanel() {
         </div>
       )}
 
-      <div className="bg-white border border-line rounded-sm overflow-x-auto">
+      <div className="bg-white border border-line rounded-md overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
@@ -380,7 +380,7 @@ function ShortlistsPanel() {
           <button onClick={() => setImportOpen(true)} className="btn-secondary flex items-center gap-2" data-testid="sl-import-btn">
             <Upload className="w-4 h-4" /> Import CSV
           </button>
-          <button onClick={() => setClearOpen(true)} className="border border-destructive/40 text-destructive hover:bg-destructive/5 rounded-sm px-4 py-2 font-medium transition-colors flex items-center gap-2" data-testid="sl-clear-btn">
+          <button onClick={() => setClearOpen(true)} className="border border-destructive/40 text-destructive hover:bg-destructive/5 rounded-md px-4 py-2 font-medium transition-colors flex items-center gap-2" data-testid="sl-clear-btn">
             <Trash className="w-4 h-4" /> Clear all
           </button>
           <button onClick={() => setEditing(blank())} className="btn-primary flex items-center gap-2" data-testid="add-shortlist-btn">
@@ -390,7 +390,7 @@ function ShortlistsPanel() {
       </div>
 
       {editing && (
-        <div className="bg-white border border-line rounded-sm p-6 mb-5" data-testid="shortlist-editor">
+        <div className="bg-white border border-line rounded-md p-6 mb-5" data-testid="shortlist-editor">
           <h3 className="font-serif text-2xl mb-4">{editing.id ? "Edit" : "New"} shortlist entry</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label className="text-xs uppercase tracking-wide text-ink-500">Destination</label>
@@ -421,7 +421,7 @@ function ShortlistsPanel() {
         </div>
       )}
 
-      <div className="bg-white border border-line rounded-sm overflow-x-auto">
+      <div className="bg-white border border-line rounded-md overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
@@ -482,7 +482,7 @@ export default function RerouteAdmin() {
     <Layout>
       <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Platform · Re-Routing Engine</div>
-        <h1 className="font-serif text-5xl font-light mb-2">Destination intelligence</h1>
+        <h1 className="font-serif text-5xl font-bold tracking-tight mb-2">Destination intelligence</h1>
         <p className="text-ink-700 mb-7 max-w-2xl">
           Curate the destination data, re-routing rules and university shortlists that power the
           counsellor-facing Recovery Recommendations. The matching engine is deterministic — facts

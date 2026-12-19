@@ -37,11 +37,11 @@ export default function ClearAllConfirm({ open, onClose, onCleared, endpoint, co
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" data-testid={`${testIdPrefix}-modal`}>
-      <div className="bg-white border border-line rounded-sm w-full max-w-md p-6">
+      <div className="bg-white border border-line rounded-md w-full max-w-md p-6">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-destructive" />
-            <div className="label-eyebrow" style={{ color: "#A8351E" }}>Destructive action</div>
+            <div className="label-eyebrow" style={{ color: "#B3261E" }}>Destructive action</div>
           </div>
           <button onClick={() => { setConfirm(""); onClose(); }} className="text-ink-500 hover:text-ink-900">
             <X className="w-5 h-5" />
@@ -52,12 +52,12 @@ export default function ClearAllConfirm({ open, onClose, onCleared, endpoint, co
           This deletes every row in the <strong>{collectionLabel}</strong> collection. It cannot be undone.
         </p>
         {warning && (
-          <div className="border border-destructive/30 bg-destructive/5 rounded-sm p-3 mb-4 text-xs text-destructive">
+          <div className="border border-destructive/30 bg-destructive/5 rounded-md p-3 mb-4 text-xs text-destructive">
             {warning}
           </div>
         )}
         <label className="block text-sm font-medium text-ink-900 mb-1.5">
-          Type <code className="bg-surface-alt/60 px-1.5 py-0.5 rounded-sm font-mono">{exact}</code> to confirm
+          Type <code className="bg-surface-alt/60 px-1.5 py-0.5 rounded-md font-mono">{exact}</code> to confirm
         </label>
         <input
           type="text"
@@ -73,7 +73,7 @@ export default function ClearAllConfirm({ open, onClose, onCleared, endpoint, co
           <button
             onClick={submit}
             disabled={!canClear || busy}
-            className="bg-destructive text-white hover:bg-destructive/90 rounded-sm px-5 py-2.5 font-medium transition-colors disabled:opacity-50"
+            className="bg-destructive text-white hover:bg-destructive/90 rounded-md px-5 py-2.5 font-medium transition-colors disabled:opacity-50"
             data-testid={`${testIdPrefix}-confirm`}
           >
             {busy ? "Clearing…" : `Clear ${collectionLabel}`}

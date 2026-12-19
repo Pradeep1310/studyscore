@@ -8,9 +8,9 @@ import {
 } from "lucide-react";
 
 const PLAN_ACCENT = {
-  free:  { bg: "#F5F1E8", color: "#6B6B6B", icon: Info },
-  pro:   { bg: "#DCE7E2", color: "#3C5A4F", icon: Sparkles },
-  scale: { bg: "#FBE8D2", color: "#8A4E18", icon: TrendingUp },
+  free:  { bg: "#F4F7FD", color: "#5B6B7F", icon: Info },
+  pro:   { bg: "#E2F3E9", color: "#177245", icon: Sparkles },
+  scale: { bg: "#FEF3D8", color: "#9A6206", icon: TrendingUp },
 };
 
 const HIGHLIGHTS = {
@@ -138,14 +138,14 @@ export default function Billing() {
                 <div
                   key={p.plan}
                   data-testid={`plan-card-${p.plan}`}
-                  className={`bg-white border rounded-sm overflow-hidden transition-all ${
+                  className={`bg-white border rounded-md overflow-hidden transition-all ${
                     isCurrent ? "border-brand shadow-lg" : "border-line hover:border-brand/50"
                   }`}
                 >
                   <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <div
-                        className="w-10 h-10 rounded-sm flex items-center justify-center flex-shrink-0"
+                        className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0"
                         style={{ background: accent.bg }}
                       >
                         <Icon className="w-5 h-5" strokeWidth={1.5} style={{ color: accent.color }} />
@@ -159,7 +159,7 @@ export default function Billing() {
                       <span
                         data-testid={`plan-current-badge-${p.plan}`}
                         className="seg-pill flex-shrink-0"
-                        style={{ background: "#DCE7E2", color: "#3C5A4F" }}
+                        style={{ background: "#E2F3E9", color: "#177245" }}
                       >
                         Current
                       </span>
@@ -187,7 +187,7 @@ export default function Billing() {
                       <button
                         disabled
                         data-testid={`plan-cta-${p.plan}`}
-                        className="w-full text-sm py-2.5 px-4 rounded-sm border border-line text-ink-500 cursor-not-allowed"
+                        className="w-full text-sm py-2.5 px-4 rounded-md border border-line text-ink-500 cursor-not-allowed"
                       >
                         Default at signup
                       </button>
@@ -195,7 +195,7 @@ export default function Billing() {
                       <button
                         disabled
                         data-testid={`plan-cta-${p.plan}`}
-                        className="w-full text-sm py-2.5 px-4 rounded-sm border border-brand/30 bg-brand/5 text-brand cursor-not-allowed flex items-center justify-center gap-2"
+                        className="w-full text-sm py-2.5 px-4 rounded-md border border-brand/30 bg-brand/5 text-brand cursor-not-allowed flex items-center justify-center gap-2"
                       >
                         <CheckCircle2 className="w-4 h-4" strokeWidth={1.5} /> Your active plan
                       </button>
@@ -204,7 +204,7 @@ export default function Billing() {
                         onClick={() => startCheckout(p)}
                         disabled={busyPlan === p.plan}
                         data-testid={`plan-cta-${p.plan}`}
-                        className="w-full text-sm py-2.5 px-4 rounded-sm bg-brand text-white hover:bg-brand/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                        className="w-full text-sm py-2.5 px-4 rounded-md bg-brand text-white hover:bg-brand/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                       >
                         {busyPlan === p.plan ? (
                           <><Loader2 className="w-4 h-4 animate-spin" /> Starting checkout…</>
@@ -220,12 +220,12 @@ export default function Billing() {
           </div>
         )}
 
-        <div className="bg-canvas border border-line rounded-sm p-6" data-testid="billing-footnote">
+        <div className="bg-canvas border border-line rounded-md p-6" data-testid="billing-footnote">
           <div className="flex items-start gap-3">
             <XCircle className="w-4 h-4 text-ink-500 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
             <div className="text-xs text-ink-700 leading-relaxed">
               <strong className="text-ink-900">Test-mode notice:</strong> This workspace is on a claimable Stripe sandbox.
-              Use test card <code className="bg-white px-1.5 py-0.5 rounded-sm border border-line font-mono">4242 4242 4242 4242</code>
+              Use test card <code className="bg-white px-1.5 py-0.5 rounded-md border border-line font-mono">4242 4242 4242 4242</code>
               with any future expiry and any CVC. No real money moves. Claim the sandbox to activate live billing.
             </div>
           </div>

@@ -6,16 +6,16 @@ import { toast } from "sonner";
 import { Bell, Check, AlertCircle, Flame, Sparkles, Send, Loader2 } from "lucide-react";
 
 const SEG = {
-  hot:  { label: "Hot",  bg: "#FCE3DC", text: "#A8351E" },
-  warm: { label: "Warm", bg: "#FBE8D2", text: "#8A4E18" },
-  cold: { label: "Cold", bg: "#DCE7E2", text: "#3C5A4F" },
-  lost: { label: "Lost", bg: "#E8E6E2", text: "#605C56" },
+  hot:  { label: "Hot",  bg: "#FDECEA", text: "#B3261E" },
+  warm: { label: "Warm", bg: "#FEF3D8", text: "#9A6206" },
+  cold: { label: "Cold", bg: "#EAF0FF", text: "#2449D6" },
+  lost: { label: "Lost", bg: "#E3E9F2", text: "#34465E" },
 };
 
 const BUCKETS = [
-  { key: "30d", label: "30+ days dormant", color: "#E89B5F" },
-  { key: "60d", label: "60+ days dormant", color: "#E06D53" },
-  { key: "90d_plus", label: "90+ days dormant", color: "#A8351E" },
+  { key: "30d", label: "30+ days dormant", color: "#E8A13D" },
+  { key: "60d", label: "60+ days dormant", color: "#305EFF" },
+  { key: "90d_plus", label: "90+ days dormant", color: "#B3261E" },
 ];
 
 export default function Recovery() {
@@ -85,7 +85,7 @@ export default function Recovery() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-2">
           <div>
             <div className="label-eyebrow mb-3">Pipeline · Recovery</div>
-            <h1 className="font-serif text-4xl sm:text-5xl font-light">Recovery Queue</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">Recovery Queue</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -111,13 +111,13 @@ export default function Recovery() {
         {/* Reminders */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10" data-testid="reminders-grid">
           {[
-            { key: "due_today", label: "Due today", icon: Bell, items: reminders.due_today, color: "#E06D53" },
-            { key: "overdue", label: "Overdue", icon: AlertCircle, items: reminders.overdue, color: "#A8351E" },
-            { key: "upcoming", label: "Upcoming", icon: Bell, items: reminders.upcoming, color: "#5C5853" },
+            { key: "due_today", label: "Due today", icon: Bell, items: reminders.due_today, color: "#305EFF" },
+            { key: "overdue", label: "Overdue", icon: AlertCircle, items: reminders.overdue, color: "#B3261E" },
+            { key: "upcoming", label: "Upcoming", icon: Bell, items: reminders.upcoming, color: "#5B6B7F" },
           ].map((g) => {
             const Icon = g.icon;
             return (
-              <div key={g.key} className="bg-white border border-line rounded-sm p-5" data-testid={`reminder-bucket-${g.key}`}>
+              <div key={g.key} className="bg-white border border-line rounded-md p-5" data-testid={`reminder-bucket-${g.key}`}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Icon className="w-4 h-4" strokeWidth={1.5} style={{ color: g.color }} />
@@ -149,7 +149,7 @@ export default function Recovery() {
           {BUCKETS.map((b) => {
             const items = queue.buckets[b.key] || [];
             return (
-              <div key={b.key} className="bg-white border border-line rounded-sm overflow-x-auto" data-testid={`bucket-${b.key}`}>
+              <div key={b.key} className="bg-white border border-line rounded-md overflow-x-auto" data-testid={`bucket-${b.key}`}>
                 <div className="px-5 py-3 border-b border-line flex items-center justify-between" style={{ background: `${b.color}15` }}>
                   <div className="flex items-center gap-2">
                     <Flame className="w-4 h-4" strokeWidth={1.5} style={{ color: b.color }} />
@@ -173,7 +173,7 @@ export default function Recovery() {
                             <td className="px-5 py-3 text-destructive">{s.stale_days}d quiet</td>
                             <td className="px-5 py-3">
                               {typeof score === "number" ? (
-                                <span className="font-serif text-base" style={{ color: score >= 60 ? "#A8351E" : score >= 30 ? "#8A4E18" : "#8A857E" }}>
+                                <span className="font-serif text-base" style={{ color: score >= 60 ? "#B3261E" : score >= 30 ? "#9A6206" : "#5B6B7F" }}>
                                   {score}
                                 </span>
                               ) : (

@@ -5,12 +5,12 @@ import { Building2, Users, GraduationCap, TrendingUp } from "lucide-react";
 
 function Metric({ label, value, icon: Icon }) {
   return (
-    <div className="bg-white border border-line rounded-sm p-6">
+    <div className="bg-white border border-line rounded-md p-6">
       <div className="flex items-center justify-between mb-3">
         <div className="label-eyebrow">{label}</div>
         <Icon className="w-4 h-4 text-brand-ai" strokeWidth={1.5} />
       </div>
-      <div className="font-serif text-5xl font-light">{value}</div>
+      <div className="font-serif text-5xl font-bold tracking-tight">{value}</div>
     </div>
   );
 }
@@ -30,7 +30,7 @@ export default function SuperAdmin() {
     <Layout>
       <div className="px-4 sm:px-10 py-10 max-w-7xl">
         <div className="label-eyebrow mb-3">Platform · Super Admin</div>
-        <h1 className="font-serif text-5xl font-light mb-2">All agencies</h1>
+        <h1 className="font-serif text-5xl font-bold tracking-tight mb-2">All agencies</h1>
         <p className="text-ink-700 mb-8">Manage tenants, plans, and platform-wide metrics.</p>
 
         {stats && (
@@ -42,7 +42,7 @@ export default function SuperAdmin() {
           </div>
         )}
 
-        <div className="bg-white border border-line rounded-sm overflow-x-auto" data-testid="agencies-table">
+        <div className="bg-white border border-line rounded-md overflow-x-auto" data-testid="agencies-table">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-surface-alt/60 text-left text-xs uppercase tracking-[0.12em] text-ink-500">
@@ -57,7 +57,7 @@ export default function SuperAdmin() {
               {agencies.map((a) => (
                 <tr key={a.id} className="border-t border-line" data-testid={`agency-row-${a.id}`}>
                   <td className="px-5 py-4 font-medium">{a.name}</td>
-                  <td className="px-5 py-4"><span className="seg-pill" style={{ background: "#FCE3DC", color: "#A8351E" }}>{a.plan}</span></td>
+                  <td className="px-5 py-4"><span className="seg-pill" style={{ background: "#FDECEA", color: "#B3261E" }}>{a.plan}</span></td>
                   <td className="px-5 py-4">{a.user_count}</td>
                   <td className="px-5 py-4">{a.student_count}</td>
                   <td className="px-5 py-4 text-ink-700">{new Date(a.created_at).toLocaleDateString()}</td>

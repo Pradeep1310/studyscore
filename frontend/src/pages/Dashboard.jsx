@@ -14,10 +14,10 @@ import {
 } from "recharts";
 
 const SEGMENT_META = {
-  hot: { label: "Hot", color: "#E06D53", desc: "Engaged & ready" },
-  warm: { label: "Warm", color: "#E89B5F", desc: "Active conversation" },
-  cold: { label: "Cold", color: "#7D9B8E", desc: "Dormant — needs revival" },
-  lost: { label: "Lost", color: "#A39F99", desc: "Disengaged" },
+  hot: { label: "Hot", color: "#D64541", desc: "Engaged & ready" },
+  warm: { label: "Warm", color: "#E8A13D", desc: "Active conversation" },
+  cold: { label: "Cold", color: "#305EFF", desc: "Dormant — needs revival" },
+  lost: { label: "Lost", color: "#94A3B8", desc: "Disengaged" },
 };
 
 const STAGE_LABEL = {
@@ -46,10 +46,10 @@ function useIsNarrowScreen() {
   return isNarrow;
 }
 
-function Metric({ label, value, sub, accent = "#E06D53", testid }) {
+function Metric({ label, value, sub, accent = "#305EFF", testid }) {
   return (
     <div
-      className="bg-white border border-line p-6 rounded-sm relative overflow-hidden"
+      className="bg-white border border-line p-6 rounded-md relative overflow-hidden"
       data-testid={testid}
     >
       <div
@@ -61,7 +61,7 @@ function Metric({ label, value, sub, accent = "#E06D53", testid }) {
         {label}
       </div>
 
-      <div className="font-serif text-4xl sm:text-5xl font-light text-ink-900 tracking-tight leading-none">
+      <div className="font-serif text-4xl sm:text-5xl font-bold tracking-tight text-ink-900 tracking-tight leading-none">
         {value}
       </div>
 
@@ -86,7 +86,7 @@ function FunnelChart({ funnel }) {
           <YAxis
             type="category"
             dataKey="label"
-            stroke="#8A857E"
+            stroke="#5B6B7F"
             tick={{ fontSize: 12 }}
             tickLine={false}
             axisLine={false}
@@ -94,10 +94,10 @@ function FunnelChart({ funnel }) {
           />
 
           <Tooltip
-            cursor={{ fill: "#F1EFEA" }}
+            cursor={{ fill: "#F4F7FD" }}
             contentStyle={{
               background: "#fff",
-              border: "1px solid #E5E2DC",
+              border: "1px solid #E3E9F2",
               borderRadius: 2,
               fontSize: 12,
             }}
@@ -107,7 +107,7 @@ function FunnelChart({ funnel }) {
             {funnel.map((_, i) => (
               <Cell
                 key={i}
-                fill={i === funnel.length - 1 ? "#E06D53" : "#D4A373"}
+                fill={i === funnel.length - 1 ? "#305EFF" : "#5B8CFF"}
               />
             ))}
           </Bar>
@@ -124,10 +124,10 @@ function FunnelChart({ funnel }) {
       >
         <XAxis
           dataKey="label"
-          stroke="#8A857E"
+          stroke="#5B6B7F"
           tick={{ fontSize: 11 }}
           tickLine={false}
-          axisLine={{ stroke: "#E5E2DC" }}
+          axisLine={{ stroke: "#E3E9F2" }}
           interval={0}
           angle={-35}
           textAnchor="end"
@@ -135,17 +135,17 @@ function FunnelChart({ funnel }) {
         />
 
         <YAxis
-          stroke="#8A857E"
+          stroke="#5B6B7F"
           tick={{ fontSize: 11 }}
           tickLine={false}
           axisLine={false}
         />
 
         <Tooltip
-          cursor={{ fill: "#F1EFEA" }}
+          cursor={{ fill: "#F4F7FD" }}
           contentStyle={{
             background: "#fff",
-            border: "1px solid #E5E2DC",
+            border: "1px solid #E3E9F2",
             borderRadius: 2,
             fontSize: 12,
           }}
@@ -155,7 +155,7 @@ function FunnelChart({ funnel }) {
           {funnel.map((_, i) => (
             <Cell
               key={i}
-              fill={i === funnel.length - 1 ? "#E06D53" : "#D4A373"}
+              fill={i === funnel.length - 1 ? "#305EFF" : "#5B8CFF"}
             />
           ))}
         </Bar>
@@ -206,7 +206,7 @@ export default function Dashboard() {
               Overview · {tenant?.name || "Platform"}
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-5xl font-light leading-none">
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight leading-none">
               Hello, {user.full_name.split(" ")[0]}.
             </h1>
 
@@ -230,7 +230,7 @@ export default function Dashboard() {
             label="Total Students"
             value={data.total_students}
             sub="Across all stages"
-            accent="#2D2A26"
+            accent="#192839"
             testid="kpi-total"
           />
 
@@ -238,7 +238,7 @@ export default function Dashboard() {
             label="Dormant Pipeline"
             value={data.dormant_pipeline}
             sub={`${data.by_segment.cold} cold · ${data.by_segment.lost} lost`}
-            accent="#7D9B8E"
+            accent="#2E9E6B"
             testid="kpi-dormant"
           />
 
@@ -246,7 +246,7 @@ export default function Dashboard() {
             label="Conversion Rate"
             value={`${data.conversion_rate}%`}
             sub={`${data.by_stage.enrolled} enrolled`}
-            accent="#E89B5F"
+            accent="#E8A13D"
             testid="kpi-conversion"
           />
 
@@ -254,14 +254,14 @@ export default function Dashboard() {
             label="Revenue Recovered"
             value={`$${(data.revenue_recovered_usd / 1000).toFixed(0)}k`}
             sub="Based on enrolled commissions"
-            accent="#E06D53"
+            accent="#305EFF"
             testid="kpi-revenue"
           />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
           <div
-            className="lg:col-span-2 bg-white border border-line rounded-sm p-6"
+            className="lg:col-span-2 bg-white border border-line rounded-md p-6"
             data-testid="segments-card"
           >
             <div className="flex items-center justify-between mb-5">
@@ -299,7 +299,7 @@ export default function Dashboard() {
                       <span className="font-serif text-xl">{v}</span>
                     </div>
 
-                    <div className="h-1.5 bg-surface-alt rounded-sm overflow-hidden">
+                    <div className="h-1.5 bg-surface-alt rounded-md overflow-hidden">
                       <div
                         className="h-full transition-all"
                         style={{
@@ -315,7 +315,7 @@ export default function Dashboard() {
           </div>
 
           <div
-            className="lg:col-span-3 bg-white border border-line rounded-sm p-6"
+            className="lg:col-span-3 bg-white border border-line rounded-md p-6"
             data-testid="funnel-card"
           >
             <div className="flex items-center justify-between mb-5">
@@ -334,10 +334,10 @@ export default function Dashboard() {
         </div>
 
         <div
-          className="mt-10 bg-white border border-line rounded-sm p-6 flex flex-col sm:flex-row items-start gap-4"
+          className="mt-10 bg-white border border-line rounded-md p-6 flex flex-col sm:flex-row items-start gap-4"
           data-testid="recovery-cta"
         >
-          <div className="w-10 h-10 rounded-sm bg-brand/10 flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-md bg-brand/10 flex items-center justify-center flex-shrink-0">
             <Users className="w-5 h-5 text-brand" strokeWidth={1.5} />
           </div>
 

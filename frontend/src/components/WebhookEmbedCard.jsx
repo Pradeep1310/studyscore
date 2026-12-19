@@ -35,7 +35,7 @@ export default function WebhookEmbedCard() {
 
   if (loading) {
     return (
-      <div className="bg-white border border-line rounded-sm p-7" data-testid="webhook-embed-loading">
+      <div className="bg-white border border-line rounded-md p-7" data-testid="webhook-embed-loading">
         <div className="text-sm text-ink-500">Loading webhook embed…</div>
       </div>
     );
@@ -43,7 +43,7 @@ export default function WebhookEmbedCard() {
 
   if (error) {
     return (
-      <div className="bg-white border border-line rounded-sm p-7 flex items-start gap-3" data-testid="webhook-embed-error">
+      <div className="bg-white border border-line rounded-md p-7 flex items-start gap-3" data-testid="webhook-embed-error">
         <AlertTriangle className="w-5 h-5 text-destructive" strokeWidth={1.5} />
         <div>
           <div className="label-eyebrow mb-1">Public lead intake</div>
@@ -55,17 +55,17 @@ export default function WebhookEmbedCard() {
   }
 
   return (
-    <div className="bg-white border border-line rounded-sm p-7" data-testid="webhook-embed-card">
+    <div className="bg-white border border-line rounded-md p-7" data-testid="webhook-embed-card">
       <div className="flex items-start gap-3 mb-5">
-        <div className="w-10 h-10 rounded-sm flex items-center justify-center flex-shrink-0" style={{ background: "#FBE8D2" }}>
-          <Link2 className="w-5 h-5" strokeWidth={1.5} style={{ color: "#8A4E18" }} />
+        <div className="w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0" style={{ background: "#FEF3D8" }}>
+          <Link2 className="w-5 h-5" strokeWidth={1.5} style={{ color: "#9A6206" }} />
         </div>
         <div className="flex-1">
           <div className="label-eyebrow mb-1">Public lead intake</div>
           <h3 className="font-serif text-2xl leading-tight">Website capture webhook</h3>
           <p className="text-xs text-ink-500 mt-1 leading-relaxed">
             Point your agency website contact form at this endpoint. New leads are auto-routed to a counsellor and marked
-            <span className="mx-1 seg-pill" style={{ background: "#FBE8D2", color: "#8A4E18" }}>hot</span>
+            <span className="mx-1 seg-pill" style={{ background: "#FEF3D8", color: "#9A6206" }}>hot</span>
             with <code>source=website</code>. Repeat submissions of the same email or phone are de-duplicated on the server.
           </p>
         </div>
@@ -85,7 +85,7 @@ export default function WebhookEmbedCard() {
             </button>
           </div>
           <code
-            className="block bg-canvas border border-line rounded-sm p-3 font-mono text-xs text-ink-900 break-all"
+            className="block bg-canvas border border-line rounded-md p-3 font-mono text-xs text-ink-900 break-all"
             data-testid="webhook-endpoint-url"
           >
             POST {snippet.endpoint}
@@ -105,7 +105,7 @@ export default function WebhookEmbedCard() {
             </button>
           </div>
           <pre
-            className="bg-canvas border border-line rounded-sm p-3 font-mono text-xs text-ink-900 overflow-x-auto whitespace-pre"
+            className="bg-canvas border border-line rounded-md p-3 font-mono text-xs text-ink-900 overflow-x-auto whitespace-pre"
             data-testid="webhook-example-curl"
           >
 {snippet.example_curl}

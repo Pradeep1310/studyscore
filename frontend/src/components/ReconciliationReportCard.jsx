@@ -19,10 +19,10 @@ import {
 // ---------------------------------------------------------------
 
 const HEALTH_STYLES = {
-  active:  { color: "#3C5A4F", bg: "#DCE7E2", Icon: CheckCircle2 },
-  warning: { color: "#8A4E18", bg: "#FBE8D2", Icon: AlertTriangle },
-  error:   { color: "#A8351E", bg: "#FCE3DC", Icon: AlertTriangle },
-  unknown: { color: "#5C5853", bg: "#F1EFEA", Icon: MinusCircle },
+  active:  { color: "#177245", bg: "#E2F3E9", Icon: CheckCircle2 },
+  warning: { color: "#9A6206", bg: "#FEF3D8", Icon: AlertTriangle },
+  error:   { color: "#B3261E", bg: "#FDECEA", Icon: AlertTriangle },
+  unknown: { color: "#5B6B7F", bg: "#F4F7FD", Icon: MinusCircle },
 };
 
 const _fmtDate = (iso) => {
@@ -88,7 +88,7 @@ export default function ReconciliationReportCard() {
             Reconciliation Report
           </div>
           <span
-            className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-[11px] font-medium"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium"
             style={{ background: healthStyle.bg, color: healthStyle.color }}
             data-testid={`recon-health-${health.state}`}
           >
@@ -119,7 +119,7 @@ export default function ReconciliationReportCard() {
 
       {/* -------- MIDDLE SECTION: last 3 runs -------- */}
       <div
-        className="border border-line rounded-sm overflow-x-auto"
+        className="border border-line rounded-md overflow-x-auto"
         data-testid="recon-runs-table"
       >
         <table className="w-full text-sm">
@@ -212,12 +212,12 @@ function CountBadge({ value, tone, Icon }) {
   const active = n > 0;
   const styles = active
     ? (tone === "danger"
-        ? { color: "#A8351E", bg: "#FCE3DC" }
-        : { color: "#3C5A4F", bg: "#DCE7E2" })
-    : { color: "#8A857F", bg: "#F1EFEA" };
+        ? { color: "#B3261E", bg: "#FDECEA" }
+        : { color: "#177245", bg: "#E2F3E9" })
+    : { color: "#5B6B7F", bg: "#F4F7FD" };
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium tabular-nums"
+      className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums"
       style={styles}
       data-testid={`recon-badge-${tone}-${active ? "active" : "zero"}`}
     >

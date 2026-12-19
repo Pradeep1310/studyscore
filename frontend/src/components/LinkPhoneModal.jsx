@@ -37,7 +37,7 @@ export default function LinkPhoneModal({ onClose, onLinked }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" data-testid="link-phone-modal">
-      <div className="bg-white border border-line rounded-sm w-full max-w-md p-6">
+      <div className="bg-white border border-line rounded-md w-full max-w-md p-6">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-brand" strokeWidth={1.5} />
@@ -66,14 +66,14 @@ export default function LinkPhoneModal({ onClose, onLinked }) {
               <button
                 onClick={() => send("whatsapp")} disabled={sending}
                 data-testid="link-send-whatsapp"
-                className="border border-line rounded-sm py-2.5 text-sm font-medium hover:border-brand hover:bg-brand/5 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="border border-line rounded-md py-2.5 text-sm font-medium hover:border-brand hover:bg-brand/5 flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <MessageCircle className="w-4 h-4" strokeWidth={1.5} /> WhatsApp
               </button>
               <button
                 onClick={() => send("sms")} disabled={sending}
                 data-testid="link-send-sms"
-                className="border border-line rounded-sm py-2.5 text-sm font-medium hover:border-brand hover:bg-brand/5 flex items-center justify-center gap-2 disabled:opacity-50"
+                className="border border-line rounded-md py-2.5 text-sm font-medium hover:border-brand hover:bg-brand/5 flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Phone className="w-4 h-4" strokeWidth={1.5} /> SMS
               </button>

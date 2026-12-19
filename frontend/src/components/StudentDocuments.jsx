@@ -19,9 +19,9 @@ const DOC_TYPES = [
 ];
 
 const STATUS_META = {
-  pending:  { label: "Pending",  bg: "#FBE8D2", color: "#8A4E18", icon: Clock },
-  verified: { label: "Verified", bg: "#DCE7E2", color: "#3C5A4F", icon: ShieldCheck },
-  rejected: { label: "Rejected", bg: "#FCE3DC", color: "#A8351E", icon: XCircle },
+  pending:  { label: "Pending",  bg: "#FEF3D8", color: "#9A6206", icon: Clock },
+  verified: { label: "Verified", bg: "#E2F3E9", color: "#177245", icon: ShieldCheck },
+  rejected: { label: "Rejected", bg: "#FDECEA", color: "#B3261E", icon: XCircle },
 };
 
 const ACCEPT_STR = ".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,application/pdf,image/jpeg,image/png,image/webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -194,7 +194,7 @@ export default function StudentDocuments({ studentId }) {
   };
 
   return (
-    <div className="bg-white border border-line rounded-sm p-7" data-testid="documents-card">
+    <div className="bg-white border border-line rounded-md p-7" data-testid="documents-card">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -218,7 +218,7 @@ export default function StudentDocuments({ studentId }) {
       </div>
 
       {showForm && (
-        <div className="mb-5 p-4 bg-canvas border border-line rounded-sm space-y-3" data-testid="doc-form">
+        <div className="mb-5 p-4 bg-canvas border border-line rounded-md space-y-3" data-testid="doc-form">
           {/* Tab switcher */}
           <div className="flex items-center border-b border-line -mx-4 -mt-4 px-4 mb-2">
             <button
@@ -256,7 +256,7 @@ export default function StudentDocuments({ studentId }) {
                     accept={ACCEPT_STR}
                     onChange={onFilePicked}
                     data-testid="doc-file-input"
-                    className="text-sm file:mr-3 file:py-2 file:px-3 file:rounded-sm file:border file:border-line file:bg-white file:text-sm file:font-medium hover:file:bg-canvas"
+                    className="text-sm file:mr-3 file:py-2 file:px-3 file:rounded-md file:border file:border-line file:bg-white file:text-sm file:font-medium hover:file:bg-canvas"
                   />
                   {chosenFile && (
                     <span className="text-xs text-ink-500" data-testid="doc-file-summary">
@@ -299,7 +299,7 @@ export default function StudentDocuments({ studentId }) {
                 </div>
               </div>
               {uploadProgress !== null && (
-                <div className="w-full h-1.5 bg-line rounded-sm overflow-hidden" data-testid="doc-upload-progress">
+                <div className="w-full h-1.5 bg-line rounded-md overflow-hidden" data-testid="doc-upload-progress">
                   <div className="h-full bg-brand transition-all" style={{ width: `${uploadProgress}%` }} />
                 </div>
               )}
@@ -376,7 +376,7 @@ export default function StudentDocuments({ studentId }) {
         <div className="text-sm text-ink-500 py-6 text-center">Loading documents…</div>
       ) : docs.length === 0 ? (
         <div
-          className="text-sm text-ink-500 py-8 text-center border border-dashed border-line rounded-sm"
+          className="text-sm text-ink-500 py-8 text-center border border-dashed border-line rounded-md"
           data-testid="doc-empty"
         >
           No documents yet. Add the student&apos;s passport, transcripts, and application materials.
@@ -390,11 +390,11 @@ export default function StudentDocuments({ studentId }) {
             return (
               <div
                 key={d.id}
-                className="p-3 border border-line rounded-sm flex items-start gap-3 hover:border-brand/50 transition-colors"
+                className="p-3 border border-line rounded-md flex items-start gap-3 hover:border-brand/50 transition-colors"
                 data-testid={`doc-item-${d.id}`}
               >
                 <div
-                  className="w-9 h-9 rounded-sm flex items-center justify-center flex-shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
                   style={{ background: meta.bg }}
                 >
                   <Icon className="w-4 h-4" strokeWidth={1.5} style={{ color: meta.color }} />
@@ -412,14 +412,14 @@ export default function StudentDocuments({ studentId }) {
                       <ExternalLink className="w-3 h-3" strokeWidth={1.5} />
                     </a>
                     <span
-                      className="text-[10px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-sm"
+                      className="text-[10px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-md"
                       style={{ background: meta.bg, color: meta.color }}
                     >
                       {meta.label}
                     </span>
                     {d.storage_backend === "internal" && (
                       <span
-                        className="text-[10px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-sm bg-canvas border border-line text-ink-500"
+                        className="text-[10px] uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-md bg-canvas border border-line text-ink-500"
                         title="Hosted on this platform"
                       >
                         Uploaded
@@ -439,7 +439,7 @@ export default function StudentDocuments({ studentId }) {
                   {d.verification_status !== "verified" && (
                     <button
                       onClick={() => verify(d.id, "verified")}
-                      className="text-xs text-brand hover:bg-brand/5 rounded-sm px-2 py-1 flex items-center gap-1 border border-brand/20"
+                      className="text-xs text-brand hover:bg-brand/5 rounded-md px-2 py-1 flex items-center gap-1 border border-brand/20"
                       data-testid={`doc-verify-${d.id}`}
                       title="Mark as verified"
                     >
@@ -449,7 +449,7 @@ export default function StudentDocuments({ studentId }) {
                   {d.verification_status !== "rejected" && (
                     <button
                       onClick={() => verify(d.id, "rejected")}
-                      className="text-xs text-destructive hover:bg-destructive/5 rounded-sm px-2 py-1 flex items-center gap-1 border border-destructive/20"
+                      className="text-xs text-destructive hover:bg-destructive/5 rounded-md px-2 py-1 flex items-center gap-1 border border-destructive/20"
                       data-testid={`doc-reject-${d.id}`}
                       title="Mark as rejected"
                     >
@@ -458,7 +458,7 @@ export default function StudentDocuments({ studentId }) {
                   )}
                   <button
                     onClick={() => remove(d.id, d.file_name)}
-                    className="text-xs text-ink-500 hover:text-destructive rounded-sm p-1"
+                    className="text-xs text-ink-500 hover:text-destructive rounded-md p-1"
                     data-testid={`doc-remove-${d.id}`}
                     title="Remove document"
                   >
