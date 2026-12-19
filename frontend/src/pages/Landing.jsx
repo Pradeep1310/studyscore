@@ -101,7 +101,7 @@ export default function Landing() {
           ))}
         </div>
         <div className="lp-result">
-          <span>At your assumption, recoverable commission</span>
+          <span>Sample scenario — at your assumption, recoverable commission</span>
           <b>{inr(recovered)}</b>
           <p>{total.toLocaleString("en-IN")} dormant leads × {rate}% recovered × {inr(+commission || 0)} average commission. Change any input — the estimate is yours, not a claim of ours.</p>
           <Link className="lp-btn" to="/signup">Start recovering — free</Link>
@@ -127,7 +127,7 @@ export default function Landing() {
           <div className="lp-card"><h3>Claims with an aging clock</h3><p>Human-raised claims, census-linked installments, delay reasons, and partner risk flags when payment slips.</p></div>
           <div className="lp-card"><h3>Remittance reconciliation</h3><p>Allocate bank receipts to claims; bank charges, withholding and FX variance are categorized line by line.</p></div>
         </div>
-        <p className="lp-note">Commission tools are owner/manager only — counsellors never see commercial terms. A recovered-enrolment success fee is available on sales-led plans; ask us.</p>
+        <p className="lp-note">Commission tools are owner/manager only — counsellors never see commercial terms. A recovered-enrolment success fee is available on sales-led plans; ask us at <a href="mailto:support@enrolpulse.com">support@enrolpulse.com</a>.</p>
       </div></section>
 
       <section className="lp-sec"><div className="lp-wrap">
@@ -149,7 +149,7 @@ export default function Landing() {
       <section className="lp-sec soft" id="pricing"><div className="lp-wrap">
         <div className="lp-eyebrow">Pricing</div>
         <h2>Per agency, not per seat</h2>
-        <p className="lp-sub">Your calculator estimate: <b>{inr(recovered)}</b> of recoverable commission at your own assumption.</p>
+        <p className="lp-sub">Sample calculator scenario: <b>{inr(recovered)}</b> of recoverable commission at the assumptions entered above — change them to your numbers.</p>
         <table className="lp-table"><thead><tr><th></th><th>Free</th><th>Pro</th><th>Scale</th></tr></thead>
           <tbody>
             <tr><td>Price</td><td><span className="lp-price">₹0</span>/mo</td><td><span className="lp-price">₹5,900</span>/mo</td><td><span className="lp-price">₹19,900</span>/mo</td></tr>
@@ -183,7 +183,7 @@ export default function Landing() {
 
       <section className="lp-final"><div className="lp-wrap">
         <h2>Your next enrolment is in your old lead list.</h2>
-        <p>Your missing commission is in your old spreadsheet. At your assumption, that is {inr(recovered)} waiting.</p>
+        <p>Your missing commission is in your old spreadsheet. In the sample scenario above, that is {inr(recovered)} — run it with your numbers.</p>
         <div className="lp-cta" style={{ justifyContent: "center" }}>
           <Link className="lp-btn" to="/signup">Start free</Link>
           <Link className="lp-btn lp-btn-ghost" to="/login">Sign in</Link>
@@ -191,7 +191,7 @@ export default function Landing() {
       </div></section>
 
       <footer className="lp-foot"><div className="lp-wrap lp-foot-in">
-        <span>© {new Date().getFullYear()} EnrolPulse</span>
+        <span>© {new Date().getFullYear()} EnrolPulse · <a href="mailto:support@enrolpulse.com">support@enrolpulse.com</a></span>
         <span><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link><Link to="/login">Sign in</Link><Link to="/signup">Start free</Link></span>
       </div></footer>
     </div>

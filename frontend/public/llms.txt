@@ -1,0 +1,25 @@
+# EnrolPulse
+
+> EnrolPulse is a recovery and commission-assurance system for study-abroad agencies. It recovers dormant student leads into enrolments and tracks commission from partner rate card to bank receipt.
+
+## Who it is for
+Study-abroad / overseas education agencies whose dormant leads sit forgotten in spreadsheets or a generic CRM, and whose university commission is chased over email.
+
+## What it does
+- Dormant-lead recovery queue: AI scoring, counsellor-approved WhatsApp/email drafts, consent-first Google and Meta retargeting (hashed audiences; withdrawal removes the student; minors never added).
+- Destination re-routing when a visa policy or budget kills the first plan.
+- Commission ledger: partners, rate cards, cases, claims with aging, remittances, and line-by-line reconciliation. Owner/manager only; counsellors never see commercial terms.
+- Role-locked access: counsellors see only assigned students; platform admins see agency metadata, not student records. Audit trail on segment changes, syncs, purges and claim actions.
+
+## Pricing (per agency, per month, prices exclude GST)
+- Free: ₹0 — 50 students, 2 counsellors, recovery queue + AI scoring.
+- Pro: ₹5,900 — 500 students, 10 counsellors, Google retargeting sync, commission ledger.
+- Scale: ₹19,900 — unlimited students/counsellors, Google + Meta retargeting, commission ledger.
+- A recovered-enrolment success fee is available on sales-led plans; terms are put in writing before commitment. Contact support@enrolpulse.com.
+
+## Links
+- Home: https://enrolpulse.com/
+- Sign up: https://enrolpulse.com/signup
+- Privacy: https://enrolpulse.com/privacy
+- Terms: https://enrolpulse.com/terms
+- Contact: support@enrolpulse.com
