@@ -29,7 +29,7 @@ from xml.etree import ElementTree as ET
 IMPORT_FIELDS = [
     "full_name", "email", "phone", "country_interest", "course_interest",
     "budget_usd", "segment", "stage", "notes", "assigned_to",
-    "date_of_birth", "source",
+    "date_of_birth", "source", "last_contact_at",
 ]
 
 FIELD_LABELS = {
@@ -45,6 +45,7 @@ FIELD_LABELS = {
     "assigned_to": "Counsellor (assigned to)",
     "date_of_birth": "Date of birth",
     "source": "Source",
+    "last_contact_at": "Last contacted date",
 }
 
 MAX_ROWS = 5000
@@ -120,6 +121,12 @@ _SYNONYMS = {
         "source", "lead source", "channel", "how did you hear",
         "referral source", "medium",
     },
+    "last_contact_at": {
+        "last contact", "last contacted", "last contact date",
+        "last contacted date", "last follow up", "last followup",
+        "last interaction", "last activity", "contacted on",
+        "last spoken", "last call date",
+    },
 }
 
 # Check order: more specific fields first so "counsellor email" is not
@@ -127,7 +134,7 @@ _SYNONYMS = {
 _FIELD_ORDER = [
     "assigned_to", "full_name", "email", "phone", "country_interest",
     "course_interest", "budget_usd", "segment", "stage", "date_of_birth",
-    "source", "notes",
+    "last_contact_at", "source", "notes",
 ]
 
 
@@ -416,4 +423,5 @@ def row_to_student(row: list, mapping: list) -> dict:
         "assigned_to_raw": raw.get("assigned_to") or None,
         "date_of_birth": parse_dob(raw.get("date_of_birth")),
         "source": raw.get("source") or "smart_import",
+        "last_contact_at": parse_dob(raw.get("last_contact_at")),
     }

@@ -1,13 +1,13 @@
 """Recovery queue, batch score, sync-backlog to ads providers."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from core.db import db
 from core.logger import logger
 from core.security import get_current_user, require_roles
 from core.tenancy import log_activity, now_iso, tenant_filter, student_query_filter
-from services.ai import compute_recovery_score
+from services.ai import AI_UNAVAILABLE_MESSAGE, compute_recovery_score
 
 
 router = APIRouter(tags=["recovery"])
@@ -23,26 +23,34 @@ async def recovery_queue(user: dict = Depends(get_current_user)):
     base["segment"] = {"$in": ["cold", "lost"]}
     students = await db.students.find(base, {"_id": 0}).to_list(500)
     now = datetime.now(timezone.utc)
-    buckets = {"30d": [], "60d": [], "90d_plus": []}
+    buckets = {"recent": [], "30d": [], "60d": [], "90d_plus": [], "unknown": []}
     for s in students:
-        lc = s.get("last_contact_at")
-        if not lc:
-            buckets["90d_plus"].append(s)
-            continue
-        try:
-            d = datetime.fromisoformat(lc.replace("Z", "+00:00"))
-            days = (now - d).days
-        except Exception:
-            days = 999
+        # Prefer real last contact; fall back to when the record entered
+        # EnrolPulse so a fresh import is not mislabelled 90+ days dormant.
+        # No date at all -> honest "unknown" bucket, never invented age.
+        lc = s.get("last_contact_at") or s.get("created_at")
+        days = None
+        if lc:
+            try:
+                d = datetime.fromisoformat(str(lc).replace("Z", "+00:00"))
+                if d.tzinfo is None:
+                    d = d.replace(tzinfo=timezone.utc)
+                days = max(0, (now - d).days)
+            except Exception:
+                days = None
         s["stale_days"] = days
-        if days >= 90:
+        if days is None:
+            buckets["unknown"].append(s)
+        elif days >= 90:
             buckets["90d_plus"].append(s)
         elif days >= 60:
             buckets["60d"].append(s)
         elif days >= 30:
             buckets["30d"].append(s)
+        else:
+            buckets["recent"].append(s)
     for k in buckets:
-        buckets[k].sort(key=lambda x: x.get("stale_days", 0), reverse=True)
+        buckets[k].sort(key=lambda x: x.get("stale_days") or 0, reverse=True)
     return {
         "total": sum(len(v) for v in buckets.values()),
         "buckets": buckets,
@@ -55,6 +63,7 @@ async def batch_score(user: dict = Depends(get_current_user)):
     base["segment"] = {"$in": ["cold", "lost"]}
     students = await db.students.find(base, {"_id": 0}).to_list(100)
     scored = 0
+    failed = 0
     for s in students:
         try:
             r = await compute_recovery_score(s)
@@ -65,8 +74,12 @@ async def batch_score(user: dict = Depends(get_current_user)):
             }})
             scored += 1
         except Exception:
+            failed += 1
+            logger.exception("batch recovery scoring failed for student %s", s.get("id"))
             continue
-    return {"scored": scored, "total": len(students)}
+    if failed and not scored:
+        raise HTTPException(502, AI_UNAVAILABLE_MESSAGE)
+    return {"scored": scored, "failed": failed, "total": len(students)}
 
 
 @router.post("/recovery/sync-backlog")

@@ -10,7 +10,7 @@ from core.security import get_current_user
 from core.tenancy import now_iso, student_query_filter
 from models.reroute import ReengagementMessageRequest
 from services.reroute import derive_budget_band, derive_student_field
-from services.ai import draft_reengagement_message
+from services.ai import AI_UNAVAILABLE_MESSAGE, draft_reengagement_message
 
 
 router = APIRouter(tags=["reroute"])
@@ -137,7 +137,7 @@ async def generate_reengagement_message(
         )
     except Exception as e:
         logger.exception("re-routing message draft failed")
-        raise HTTPException(502, f"AI drafting failed: {e}")
+        raise HTTPException(502, AI_UNAVAILABLE_MESSAGE)
 
     # Hard server-side enforcement of WhatsApp length cap
     if req.channel == "whatsapp":

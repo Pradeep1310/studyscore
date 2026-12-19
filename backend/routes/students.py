@@ -27,7 +27,7 @@ from models.student import (
 )
 from services.dedup import find_duplicate_student, norm_email
 from services.routing import route_one
-from services.ai import compute_recovery_score
+from services.ai import AI_UNAVAILABLE_MESSAGE, compute_recovery_score
 from services.billing import enforce_students_cap
 from services import smart_import
 
@@ -269,7 +269,7 @@ async def compute_score(student_id: str, user: dict = Depends(get_current_user))
         result = await compute_recovery_score(student)
     except Exception as e:
         logger.exception("score failed")
-        raise HTTPException(502, f"Scoring failed: {e}")
+        raise HTTPException(502, AI_UNAVAILABLE_MESSAGE)
         
     await db.students.update_one({"id": student_id}, {"$set": {
         "recovery_score": result["score"],

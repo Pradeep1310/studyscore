@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import Layout from "../components/Layout";
 import { toast } from "sonner";
+import { friendlyAiError } from "../lib/labels";
 import { Bell, Check, AlertCircle, Flame, Sparkles, Send, Loader2 } from "lucide-react";
 
 const SEG = {
@@ -13,9 +14,11 @@ const SEG = {
 };
 
 const BUCKETS = [
-  { key: "30d", label: "30+ days dormant", color: "#E8A13D" },
-  { key: "60d", label: "60+ days dormant", color: "#305EFF" },
   { key: "90d_plus", label: "90+ days dormant", color: "#B3261E" },
+  { key: "60d", label: "60+ days dormant", color: "#305EFF" },
+  { key: "30d", label: "30+ days dormant", color: "#E8A13D" },
+  { key: "recent", label: "Cold/lost, contacted recently", color: "#5B6B7F" },
+  { key: "unknown", label: "No contact date recorded", color: "#5B6B7F" },
 ];
 
 export default function Recovery() {
@@ -43,12 +46,18 @@ export default function Recovery() {
 
   const batchScore = async () => {
     setScoring(true);
-    toast.message("Scoring with Claude Sonnet 4.5…", { description: "This may take a minute." });
+    toast.message("AI scoring…", { description: "This may take a minute." });
     try {
       const { data } = await api.post("/recovery/batch-score");
-      toast.success(`Scored ${data.scored} of ${data.total} students`);
+      if (data.failed) {
+        toast.error(friendlyAiError(), {
+          description: `Scored ${data.scored} of ${data.total} students before it stopped.`,
+        });
+      } else {
+        toast.success(`Scored ${data.scored} of ${data.total} students`);
+      }
       load();
-    } catch { toast.error("Scoring failed"); }
+    } catch { toast.error(friendlyAiError()); }
     finally { setScoring(false); }
   };
 
@@ -105,7 +114,7 @@ export default function Recovery() {
           </div>
         </div>
         <p className="text-ink-700 mt-2 mb-8">
-          {queue.total} dormant students grouped by how long they have been quiet. Tackle 90+ first.
+          {queue.total} cold/lost students grouped by how long they have been quiet. Tackle 90+ first.
         </p>
 
         {/* Reminders */}
@@ -167,11 +176,11 @@ export default function Recovery() {
                         const score = s.recovery_score;
                         return (
                           <tr key={s.id} className="border-t border-line hover:bg-canvas/60 cursor-pointer" onClick={() => nav(`/students/${s.id}`)} data-testid={`recovery-row-${s.id}`}>
-                            <td className="px-5 py-3 font-medium">{s.full_name}</td>
-                            <td className="px-5 py-3 text-ink-700">{s.country_interest || "—"}</td>
-                            <td className="px-5 py-3"><span className="seg-pill" style={{ background: seg.bg, color: seg.text }}>{seg.label}</span></td>
-                            <td className="px-5 py-3 text-destructive">{s.stale_days}d quiet</td>
-                            <td className="px-5 py-3">
+                            <td className="px-3 sm:px-5 py-3 font-medium min-w-[7rem]">{s.full_name}</td>
+                            <td className="px-3 sm:px-5 py-3 text-ink-700 hidden sm:table-cell">{s.country_interest || "—"}</td>
+                            <td className="px-3 sm:px-5 py-3"><span className="seg-pill" style={{ background: seg.bg, color: seg.text }}>{seg.label}</span></td>
+                            <td className="px-3 sm:px-5 py-3 text-destructive whitespace-nowrap">{typeof s.stale_days === "number" ? `${s.stale_days}d quiet` : "date unknown"}</td>
+                            <td className="px-3 sm:px-5 py-3 hidden sm:table-cell">
                               {typeof score === "number" ? (
                                 <span className="font-serif text-base" style={{ color: score >= 60 ? "#B3261E" : score >= 30 ? "#9A6206" : "#5B6B7F" }}>
                                   {score}
@@ -180,7 +189,7 @@ export default function Recovery() {
                                 <span className="text-xs text-ink-500">—</span>
                               )}
                             </td>
-                            <td className="px-5 py-3 text-brand text-xs">Re-engage →</td>
+                            <td className="px-3 sm:px-5 py-3 text-brand text-xs whitespace-nowrap">Re-engage →</td>
                           </tr>
                         );
                       })}
