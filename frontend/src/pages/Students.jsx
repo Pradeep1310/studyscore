@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import Layout from "../components/Layout";
+import SmartImportModal from "../components/SmartImportModal";
 import { useAuth } from "../lib/auth";
 import { toast } from "sonner";
 import { Plus, Search, Sparkles, X } from "lucide-react";
@@ -86,7 +87,7 @@ function NewStudentModal({ open, onClose, onCreated }) {
 export default function Students() {
   const [params, setParams] = useSearchParams();
   const { user } = useAuth();
-  const isOwner = user?.role === "agency_owner";
+  const canImport = ["agency_owner", "manager"].includes(user?.role);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -94,7 +95,6 @@ export default function Students() {
   const [assigned, setAssigned] = useState(params.get("assigned") || "");
   const [modal, setModal] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [csvText, setCsvText] = useState("");
   const nav = useNavigate();
 
   const fetchList = async () => {
@@ -133,27 +133,14 @@ export default function Students() {
             <h1 className="font-serif text-5xl font-bold tracking-tight">Students</h1>
             <p className="text-ink-700 mt-2">Segment, prioritise, and re-engage with AI assistance.</p>
           </div>
-          {isOwner && (
-            <button onClick={() => setImportOpen(true)} className="btn-secondary mr-2" data-testid="import-csv-btn">Import CSV</button>
+          {canImport && (
+            <button onClick={() => setImportOpen(true)} className="btn-secondary mr-2" data-testid="import-csv-btn">Import students</button>
           )}
           <button onClick={() => setModal(true)} className="btn-primary flex items-center gap-2" data-testid="new-student-btn">
             <Plus className="w-4 h-4" /> New student
           </button>
-          {isOwner && importOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/40 p-4" data-testid="import-modal">
-              <div className="bg-white border border-line rounded-md w-full max-w-2xl p-7">
-                <h3 className="font-serif text-2xl mb-2">Import students</h3>
-                <p className="text-sm text-ink-700 mb-3">Paste CSV. First row = headers. Required: <code>full_name</code>. Optional: email, phone, country_interest, course_interest, budget_usd, segment, stage, notes.</p>
-                <textarea data-testid="import-csv-text" value={csvText} onChange={(e) => setCsvText(e.target.value)} rows={10} className="input-flat font-mono text-xs" placeholder="full_name,email,country_interest,course_interest,budget_usd,segment&#10;Aarav Singh,aarav@x.com,United Kingdom,MBA,30000,warm" />
-                <div className="flex justify-end gap-2 mt-4">
-                  <button onClick={() => { setImportOpen(false); setCsvText(""); }} className="btn-secondary">Cancel</button>
-                  <button data-testid="import-csv-submit" onClick={async () => {
-                    try { const { data } = await api.post("/students/import", { csv_text: csvText }); toast.success(`Imported ${data.created} students${data.errors.length ? ` (${data.errors.length} errors)` : ""}`); setImportOpen(false); setCsvText(""); fetchList(); }
-                    catch (e) { toast.error(e?.response?.data?.detail || "Import failed"); }
-                  }} className="btn-primary">Import</button>
-                </div>
-              </div>
-            </div>
+          {canImport && (
+            <SmartImportModal open={importOpen} onClose={() => setImportOpen(false)} onImported={fetchList} />
           )}
         </div>
 

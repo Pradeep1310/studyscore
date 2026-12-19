@@ -83,6 +83,22 @@ class CSVImportRequest(BaseModel):
     csv_text: str
 
 
+class SmartImportPreviewRequest(BaseModel):
+    """Pasted sheet text (CSV or TSV from Excel/Google Sheets)."""
+    text: str
+
+
+class SmartImportRowsRequest(BaseModel):
+    """Headers + rows from a preview, with the agent-confirmed mapping
+    (one entry per column: an import field name, or None to ignore)."""
+    headers: list
+    rows: list
+    mapping: list
+    # 'routing' (auto-route), 'unassigned', or a tenant user id. Used when
+    # a row's counsellor cell is empty or matches nobody.
+    default_assigned_to: Optional[str] = "routing"
+
+
 class RecoveryScoreRequest(BaseModel):
     student_id: str
 
