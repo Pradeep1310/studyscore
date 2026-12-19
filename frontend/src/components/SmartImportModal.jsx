@@ -98,7 +98,7 @@ export default function SmartImportModal({ open, onClose, onImported }) {
     } finally { setBusy(false); }
   };
 
-  const nameMapped = mapping.includes("full_name");
+  const nameMapped = mapping.includes("full_name") || mapping.includes("first_name");
   const ready = validation?.ready ?? 0;
 
   return (
@@ -229,7 +229,7 @@ export default function SmartImportModal({ open, onClose, onImported }) {
 
             {!nameMapped && (
               <p className="text-sm text-[#B3261E] mb-3">
-                Map one column to “Student name” to continue.
+                Map Student name (or First name) to continue.
               </p>
             )}
             <div className="flex justify-between gap-2">

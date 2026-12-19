@@ -364,7 +364,7 @@ async def _validate_import(user: dict, rows: list, mapping: list) -> dict:
 def _preview_payload(headers: list, rows: list, validation: dict) -> dict:
     return {
         "headers": headers, "rows": rows,
-        "mapping": smart_import.detect_mapping(headers),
+        "mapping": smart_import.detect_mapping(headers, rows),
         "fields": [{"key": f, "label": smart_import.FIELD_LABELS[f]}
                    for f in smart_import.IMPORT_FIELDS],
         "validation": validation,
@@ -380,7 +380,7 @@ async def import_preview(
     if not headers:
         raise HTTPException(400, "No rows found. Paste your sheet including the header row.")
     validation = await _validate_import(
-        user, rows, smart_import.detect_mapping(headers))
+        user, rows, smart_import.detect_mapping(headers, rows))
     return _preview_payload(headers, rows, validation)
 
 
@@ -397,7 +397,7 @@ async def import_preview_file(
     if not headers:
         raise HTTPException(400, "No rows found in that file.")
     validation = await _validate_import(
-        user, rows, smart_import.detect_mapping(headers))
+        user, rows, smart_import.detect_mapping(headers, rows))
     return _preview_payload(headers, rows, validation)
 
 
@@ -506,7 +506,7 @@ async def import_students(
     if not headers:
         return {"created": 0, "duplicates": 0, "errors": ["no rows found"]}
     return await _commit_import(
-        user, rows, smart_import.detect_mapping(headers), "routing")
+        user, rows, smart_import.detect_mapping(headers, rows), "routing")
 
 
 # --- COMPLIANCE PURGE (GDPR / DPDP right-to-be-forgotten) -----------

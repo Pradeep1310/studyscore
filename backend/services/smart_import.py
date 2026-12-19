@@ -27,13 +27,16 @@ from xml.etree import ElementTree as ET
 # Canonical import fields, in UI display order. ``assigned_to`` is special:
 # its cell value is a counsellor name/email matched against tenant users.
 IMPORT_FIELDS = [
-    "full_name", "email", "phone", "country_interest", "course_interest",
+    "full_name", "first_name", "last_name", "email", "phone",
+    "country_interest", "course_interest",
     "budget_usd", "segment", "stage", "notes", "assigned_to",
     "date_of_birth", "source", "last_contact_at",
 ]
 
 FIELD_LABELS = {
     "full_name": "Student name",
+    "first_name": "First name (combined)",
+    "last_name": "Last name (combined)",
     "email": "Email",
     "phone": "Phone / WhatsApp",
     "country_interest": "Country interest",
@@ -68,13 +71,22 @@ _SYNONYMS = {
         "assigned to", "assign to", "assignee", "counsellor", "counselor",
         "counsellor name", "counselor name", "counsellor email",
         "counselor email", "assigned counsellor", "assigned counselor",
-        "handled by", "owner", "lead owner", "agent", "consultant",
-        "assigned", "counsellor assigned",
+        "handled by", "owner", "lead owner", "contact owner", "agent",
+        "consultant", "assigned", "counsellor assigned", "assigned user",
+        "assigned owner", "sales owner",
     },
     "full_name": {
         "full name", "name", "student name", "student", "candidate",
         "candidate name", "applicant", "applicant name", "lead name",
-        "client name", "student full name",
+        "client name", "student full name", "prospect name",
+        "contact name",
+    },
+    "first_name": {
+        "first name", "firstname", "given name", "student first name",
+    },
+    "last_name": {
+        "last name", "lastname", "surname", "family name",
+        "student last name",
     },
     "email": {
         "email", "e mail", "email id", "email address", "student email",
@@ -82,33 +94,39 @@ _SYNONYMS = {
     },
     "phone": {
         "phone", "phone number", "phone no", "mobile", "mobile number",
-        "mobile no", "contact", "contact number", "contact no", "whatsapp",
-        "whatsapp number", "whatsapp no", "cell", "telephone", "number",
-        "student phone", "student mobile",
+        "mobile no", "mobile phone", "contact number", "contact no",
+        "whatsapp", "whatsapp number", "whatsapp no", "cell",
+        "telephone", "student phone", "student mobile", "primary phone",
     },
     "country_interest": {
         "country interest", "country", "destination", "destination country",
         "interested country", "target country", "preferred country",
         "country preference", "study destination", "intake country",
+        "country of interest", "desired country", "preferred destination",
     },
     "course_interest": {
         "course interest", "course", "program", "programme", "course name",
         "interested course", "target course", "preferred course",
-        "degree", "major", "field of study", "subject",
+        "degree", "major", "field of study", "subject", "desired course",
+        "program interested", "programme interested", "course interested",
+        "interested program", "interested programme",
     },
     "budget_usd": {
         "budget usd", "budget", "budget per year", "annual budget",
         "fees budget", "tuition budget", "budget inr", "budget amount",
-        "max budget", "budget range",
+        "max budget", "budget range", "annual budget usd",
+        "budget in inr", "budget in usd", "yearly budget",
     },
     "segment": {
         "segment", "lead segment", "priority", "lead priority",
-        "temperature", "lead temperature", "hot warm cold",
+        "temperature", "lead temperature", "hot warm cold", "rating",
+        "lead rating", "lead quality", "quality", "lead score band",
     },
     "stage": {
         "stage", "status", "lead status", "application stage",
         "current stage", "pipeline stage", "enquiry status",
-        "inquiry status",
+        "inquiry status", "lead stage", "lifecycle stage",
+        "current status", "application status", "prospect stage",
     },
     "notes": {
         "notes", "note", "remarks", "remark", "comment", "comments",
@@ -119,54 +137,98 @@ _SYNONYMS = {
     },
     "source": {
         "source", "lead source", "channel", "how did you hear",
-        "referral source", "medium",
+        "referral source", "medium", "original source",
     },
     "last_contact_at": {
         "last contact", "last contacted", "last contact date",
         "last contacted date", "last follow up", "last followup",
         "last interaction", "last activity", "contacted on",
-        "last spoken", "last call date",
+        "last spoken", "last call date", "last activity date",
+        "last follow up date", "last followup date",
     },
 }
 
 # Check order: more specific fields first so "counsellor email" is not
 # claimed by email and "student name" is not claimed by a looser rule.
 _FIELD_ORDER = [
-    "assigned_to", "full_name", "email", "phone", "country_interest",
+    "assigned_to", "full_name", "first_name", "last_name", "email",
+    "phone", "country_interest",
     "course_interest", "budget_usd", "segment", "stage", "date_of_birth",
     "last_contact_at", "source", "notes",
 ]
 
 
-def detect_mapping(headers: list) -> list:
-    """Suggest a field (or None = ignore) per column. Each field used once;
-    the first column claiming a field wins, later duplicates are ignored
-    so the agent can re-point them in the mapping UI."""
-    mapping: list = []
+_ID_HEADERS = {
+    "id", "contact id", "lead id", "record id", "student id",
+    "lead number", "contact number id", "s no", "serial no",
+    "serial number", "sr no", "row id", "crm id", "prospect id",
+    "enquiry id", "inquiry id", "application id",
+}
+
+
+def _is_id_header(norm: str) -> bool:
+    """CRM record IDs (Contact ID, Lead ID, Lead Number) are never a
+    phone/name. Email ID / Mail ID are exempt: they are real emails."""
+    if norm in ("email id", "mail id"):
+        return False
+    return norm in _ID_HEADERS or norm.endswith(" id")
+
+
+_SEGMENT_VALUES = {"hot", "warm", "cold", "lost", "high", "medium",
+                   "low", "urgent", "dead"}
+
+
+def detect_mapping(headers: list, rows: list = None) -> list:
+    """Suggest a field (or None = ignore) per column. Each field used once.
+
+    Two passes: exact header matches across all columns first, so a real
+    "Phone Number" column claims phone before any loose contains-match
+    (e.g. "Contact ID") can steal it. ID columns are always ignored.
+    ``rows`` (optional) disambiguates "Lead Status": Hot/Warm/Cold values
+    mean segment (HubSpot), workflow values mean stage (Salesforce)."""
+    norms = [_norm_header(str(h or "")) for h in headers]
+    mapping: list = [None] * len(headers)
     used = set()
-    for h in headers:
-        norm = _norm_header(str(h or ""))
-        field = None
-        if norm:
-            for candidate in _FIELD_ORDER:
-                if candidate in used:
-                    continue
-                if norm in _SYNONYMS[candidate]:
-                    field = candidate
-                    break
-            if field is None:
-                # Loose contains-match for headers like "Student Mobile No"
-                # or "Preferred Destination Country" that missed exact sets.
-                for candidate in _FIELD_ORDER:
-                    if candidate in used:
-                        continue
-                    if any(syn in norm for syn in _SYNONYMS[candidate]
-                           if len(syn) >= 5):
-                        field = candidate
+
+    def claim(idx, field):
+        mapping[idx] = field
+        used.add(field)
+
+    for idx, norm in enumerate(norms):  # pass 1: exact
+        if not norm or _is_id_header(norm):
+            continue
+        # "Lead Status" holding Hot/Warm/Cold is a segment even when a
+        # Lifecycle/Lead Stage column already claimed stage (HubSpot).
+        if norm in ("lead status", "status") and rows and "segment" not in used:
+            vals = [(r[idx] if idx < len(r) else "").strip().lower()
+                    for r in rows[:50]]
+            vals = [v for v in vals if v]
+            if vals and sum(v in _SEGMENT_VALUES for v in vals) >= max(1, len(vals) // 2):
+                claim(idx, "segment")
+                continue
+        for candidate in _FIELD_ORDER:
+            if candidate not in used and norm in _SYNONYMS[candidate]:
+                # Lead Status with temperature values is a segment.
+                if (candidate == "stage" and norm in ("lead status", "status")
+                        and rows and "segment" not in used):
+                    vals = [(r[idx] if idx < len(r) else "").strip().lower()
+                            for r in rows[:50]]
+                    vals = [v for v in vals if v]
+                    if vals and sum(v in _SEGMENT_VALUES for v in vals) >= max(1, len(vals) // 2):
+                        claim(idx, "segment")
                         break
-        if field:
-            used.add(field)
-        mapping.append(field)
+                claim(idx, candidate)
+                break
+    for idx, norm in enumerate(norms):  # pass 2: loose contains
+        if mapping[idx] or not norm or _is_id_header(norm):
+            continue
+        for candidate in _FIELD_ORDER:
+            if candidate in used:
+                continue
+            if any(syn in norm for syn in _SYNONYMS[candidate]
+                   if len(syn) >= 5):
+                claim(idx, candidate)
+                break
     return mapping
 
 
@@ -333,6 +395,8 @@ _SEGMENTS = {
     "warm": "warm", "medium": "warm", "med": "warm", "normal": "warm",
     "cold": "cold", "low": "cold", "low priority": "cold",
     "lost": "lost", "dead": "lost", "dropped": "lost", "not interested": "lost",
+    "closed not converted": "lost", "closed lost": "lost",
+    "not responding": "cold", "nurturing": "cold", "unresponsive": "cold",
 }
 
 _STAGES = {
@@ -348,15 +412,37 @@ _STAGES = {
     "visa": "visa", "visa filed": "visa", "visa applied": "visa",
     "enrolled": "enrolled", "enrolment": "enrolled", "enrollment": "enrolled",
     "deposit paid": "enrolled", "joined": "enrolled",
+    # Salesforce lead statuses
+    "working contacted": "shortlisting", "working": "shortlisting",
+    "contacted": "shortlisting", "qualified": "shortlisting",
+    "nurturing": "inquiry", "closed not converted": "inquiry",
+    "closed converted": "enrolled", "unqualified": "inquiry",
+    # LeadSquared lead stages
+    "application submitted": "applying", "counselling done": "shortlisting",
+    "counseling done": "shortlisting", "not responding": "inquiry",
+    "documents pending": "shortlisting", "lost": "lost",
+    # HubSpot lifecycle stages
+    "subscriber": "inquiry", "marketing qualified lead": "inquiry",
+    "sales qualified lead": "shortlisting", "opportunity": "applying",
+    "customer": "enrolled", "evangelist": "enrolled",
+    "documents submitted": "applying", "cas received": "visa",
+    "visa approved": "enrolled", "visa rejected": "inquiry",
 }
 
 
+def _norm_value(raw: Optional[str]) -> str:
+    s = re.sub(r"[^a-z0-9 ]+", " ", (raw or "").strip().lower())
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def normalise_segment(raw: Optional[str]) -> str:
-    return _SEGMENTS.get((raw or "").strip().lower(), "warm")
+    return _SEGMENTS.get(_norm_value(raw), "warm")
 
 
 def normalise_stage(raw: Optional[str]) -> str:
-    return _STAGES.get((raw or "").strip().lower(), "inquiry")
+    stage = _STAGES.get(_norm_value(raw), "inquiry")
+    # "lost" is a segment in our model, not a pipeline stage.
+    return "inquiry" if stage == "lost" else stage
 
 
 def parse_budget(raw: Optional[str]) -> Optional[int]:
@@ -410,14 +496,21 @@ def row_to_student(row: list, mapping: list) -> dict:
             value = (row[idx] or "").strip()
             if value and field not in raw:
                 raw[field] = value
+            elif value and field == "full_name":
+                # Agent mapped First and Last both to Student name.
+                raw[field] = f"{raw[field]} {value}"
+    full_name = raw.get("full_name") or " ".join(
+        p for p in (raw.get("first_name"), raw.get("last_name")) if p)
+    segment = (normalise_segment(raw.get("segment")) if raw.get("segment")
+               else _SEGMENTS.get(_norm_value(raw.get("stage")), "warm"))
     return {
-        "full_name": raw.get("full_name", ""),
+        "full_name": full_name,
         "email": raw.get("email") or None,
         "phone": raw.get("phone") or None,
         "country_interest": raw.get("country_interest") or None,
         "course_interest": raw.get("course_interest") or None,
         "budget_usd": parse_budget(raw.get("budget_usd")),
-        "segment": normalise_segment(raw.get("segment")),
+        "segment": segment,
         "stage": normalise_stage(raw.get("stage")),
         "notes": raw.get("notes") or None,
         "assigned_to_raw": raw.get("assigned_to") or None,

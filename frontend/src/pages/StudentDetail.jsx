@@ -144,18 +144,18 @@ export default function StudentDetail() {
       `  • Write an immutable entry to the audit log\n\n` +
       `Type PURGE to confirm.`
     );
-    if (first !== "PURGE") { toast.info("Purge cancelled."); return; }
+    if (first !== "PURGE") { toast.info("Remove cancelled."); return; }
 
     try {
       const { data } = await api.delete(`/students/${student.id}/purge`);
       const providers = (data.providers_notified || []).join(" + ") || "no providers";
       toast.success(
-        `Student purged. ${data.hashed_identifiers_queued_for_removal} hashed identifier(s) queued for removal.`,
+        `Student removed. ${data.hashed_identifiers_queued_for_removal} hashed identifier(s) queued for removal.`,
         { description: `Providers notified: ${providers}. Audit log updated.` }
       );
       nav("/students");
     } catch (e) {
-      toast.error(e?.response?.data?.detail || "Purge failed");
+      toast.error(e?.response?.data?.detail || "Remove failed");
     }
   };
 
@@ -183,9 +183,9 @@ export default function StudentDetail() {
                       onClick={purge}
                       className="text-xs text-destructive hover:bg-destructive/5 rounded-md px-2 py-1 flex items-center gap-1 border border-destructive/20"
                       data-testid="purge-student-btn"
-                      title="GDPR / DPDP purge — hard delete + remove from ads audiences"
+                      title="Remove student permanently (GDPR / DPDP) + remove from ads audiences"
                     >
-                      <Trash2 className="w-3 h-3" strokeWidth={1.5} /> Purge
+                      <Trash2 className="w-3 h-3" strokeWidth={1.5} /> Remove
                     </button>
                   )}
                 </div>
@@ -252,7 +252,7 @@ export default function StudentDetail() {
                 <div>
                   <label className="text-[11px] uppercase tracking-[0.15em] text-ink-500">Stage</label>
                   <select className="input-flat mt-1" value={student.stage} onChange={(e) => updateField({ stage: e.target.value })} data-testid="stage-select">
-                    {STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                    {STAGES.map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
                   </select>
                 </div>
                 <div className="col-span-2">
@@ -379,7 +379,7 @@ export default function StudentDetail() {
                           )}
                           <button
                             onClick={aiTask === "whatsapp" ? sendWhatsApp : sendEmail}
-                            disabled={sending}
+                            disabled={sending || (aiTask === "whatsapp" && !student.phone) || (aiTask === "email" && !student.email)}
                             data-testid={`send-${aiTask}`}
                             className="btn-primary w-full flex items-center justify-center gap-2 text-sm"
                           >
